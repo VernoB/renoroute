@@ -35,7 +35,9 @@ test('the aligned seed uses 0001 columns and stays unpublished', () => {
   const seed = readRepo(BENCHMARK_SEED_RELATIVE_PATH);
   const migration = readRepo(BENCHMARK_MIGRATION_RELATIVE_PATH);
   const insert = seed.slice(seed.indexOf('insert into public.measure_benchmarks'));
-  assert.ok(migration.includes(insert));
+  const body = insert.replace(/;\s*$/u, '');
+  assert.ok(migration.includes(body));
+  assert.match(migration, /on conflict \(province, measure, cost_unit\) do nothing/i);
   assert.match(seed, /province, measure, cost_low_cad, cost_high_cad, cost_unit/);
   assert.equal(seed.includes('name_en,'), false);
   assert.match(seed, /\bis_active\b/);

@@ -1,9 +1,7 @@
--- CSV-only measure codes that 0001_init.sql did not name, then unpublished seed rows.
+-- Unpublished benchmark rows. The measure_code values are committed in
+-- 0006_measure_code_values.sql before this file runs (Postgres 55P04).
 -- Inserts are copied from docs/research/benchmarks/seed_measure_benchmarks.sql.
-
-alter type public.measure_code add value 'ground_source_heat_pump';
-alter type public.measure_code add value 'electrical_panel_upgrade';
-alter type public.measure_code add value 'drain_water_heat_recovery';
+-- ON CONFLICT keeps a local database that already applied the old combined 0006.
 
 insert into public.measure_benchmarks (
   province, measure, cost_low_cad, cost_high_cad, cost_unit,
@@ -113,4 +111,5 @@ insert into public.measure_benchmarks (
   $${"csv_key":"solar_pv","name_en":"Rooftop solar PV (per kW)","name_fr":"Photovoltaïque solaire sur toit (par kW)","source_name":"T1 Solar (Maritime solar installer blog, commercial)","excerpt":"Installed residential solar in the Maritimes runs roughly $2.60 to $3.40 per watt before incentives.","region":"Atlantic (NS/NB/PEI)","data_year":"2026","notes":"Converted $/W to $/kW (x1000). Installer source - potential bias. NB Power solar incentive registration closed May 27, 2026."}$$,
   'https://t1solar.ca/blog/solar-panel-cost-atlantic-canada',
   '2026-10-23', false
-);
+)
+on conflict (province, measure, cost_unit) do nothing;

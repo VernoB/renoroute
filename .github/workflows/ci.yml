@@ -54,6 +54,8 @@ jobs:
             sleep $((attempt * 20))
           done
           exit 1
+      - name: Apply each migration in its own transaction
+        run: node --experimental-strip-types scripts/apply-migrations-sequentially.ts --run
       - name: Lint the database
         run: supabase db lint --local --fail-on error
       - name: pgTAP

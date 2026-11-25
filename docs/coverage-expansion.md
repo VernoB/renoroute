@@ -45,12 +45,17 @@ Ne pas lancer ceci contre le projet Supabase de production. Sur la base locale :
 supabase migration up --local
 ```
 
-Si la base locale est arrêtée à `0005`, le blocage `0006` décrit plus bas s'applique encore. Un `supabase db reset` frais rencontre le même blocage `55P04`. Le contournement déjà documenté (trois `ALTER TYPE` puis l'insert, puis l'enregistrement de `0006`) reste nécessaire avant `0011`.
+Une base arrêtée à `0005`, ou un `supabase db reset`, applique ensuite `0006_measure_code_values.sql` (trois `ALTER TYPE ... ADD VALUE`, transaction à part) puis `00061_measure_benchmarks_seed.sql` (inserts). Ne pas remettre les deux dans le même fichier : Postgres renvoie `55P04` tant que la transaction qui ajoute la valeur n'est pas commitée.
 
 `supabase test db` applique les migrations sur la base de test locale, pas sur la production.
 
-## Blocage `0006` (base locale)
+## Historique local après le découpage de `0006`
 
-`supabase migration up --local` échoue sur une base arrêtée à `0005` : `0006_measure_benchmarks_seed.sql` ajoute des valeurs à l'enum `measure_code` et les insère dans la même transaction (`55P04`). Postgres n'autorise l'usage d'une nouvelle valeur qu'après le commit. Un `supabase db reset` frais rencontre le même blocage. Le contournement local : appliquer les trois `ALTER TYPE ... ADD VALUE` chacun dans sa transaction, puis l'insert, puis enregistrer `0006` / `measure_benchmarks_seed` dans `supabase_migrations.schema_migrations`, puis `supabase migration up --local` pour `0007`–`0011`.
+La production n'a jamais reçu `0006` et les fichiers suivants. En local :
+
+- Base jetable, ou arrêtée à `0005` : `supabase db reset` ou `supabase migration up --local`.
+- Base qui a déjà enregistré l'ancienne version `0006` (enum et lignes ensemble, y compris l'ancien contournement) : `supabase migration up --local`. Le nouveau `0006` est ignoré parce que la version est déjà dans `schema_migrations` (les valeurs d'enum y sont déjà). `00061` réinsère avec `ON CONFLICT DO NOTHING`, donc les lignes existantes restent. Ne pas réparer la production.
+
+Preuve sans `db reset` : `node --experimental-strip-types scripts/apply-migrations-sequentially.ts --run` rejoue chaque fichier dans sa propre transaction sur la base jetable `migration_proof`.
 
 La colonne `name_fr_is_translation` est ajoutée dans `0011`. `database.types.ts` a été mis à jour à la main pour cette colonne. Ne pas lancer `pnpm db:types` contre la production.
