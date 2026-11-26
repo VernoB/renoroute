@@ -48,11 +48,11 @@ test('the coverage badge and the utility note come from one record', () => {
 test('Nova Scotia publish keeps the sourced cent rates and the coverage record', () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const draft = readFileSync(
-    path.join(repoRoot, 'supabase/migrations/0010_ns_power_draft.sql'),
+    path.join(repoRoot, 'supabase/migrations/0011_ns_power_draft.sql'),
     'utf8',
   );
   const published = readFileSync(
-    path.join(repoRoot, 'supabase/migrations/0011_publish_ns.sql'),
+    path.join(repoRoot, 'supabase/migrations/0012_publish_ns.sql'),
     'utf8',
   );
   assert.match(draft, /18\.324/);

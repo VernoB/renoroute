@@ -5,11 +5,39 @@ import path from 'node:path';
 export const MIGRATION_FILE_PATTERN = /^([0-9]+)_(.*)\.sql$/u;
 
 /**
- * Lexical version order, matching Supabase CLI 2.121 `compareMigrationVersions`
- * and `ORDER BY version` on `schema_migrations.version` (text).
+ * Numeric prefix order. `00061` is 61, so it sorts after `0011` (11).
+ * Same-width zero-padded prefixes keep lexical order and numeric order identical.
  */
 export function compareMigrationVersions(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  const left = BigInt(a);
+  const right = BigInt(b);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/**
+ * Fails when prefixes differ in width or are not strictly increasing in filename order.
+ * `0006`, `00061`, `0007` is rejected because 61 is followed by 7.
+ */
+export function migrationPrefixProblems(filenames: string[]): string[] {
+  const problems: string[] = [];
+  const width = migrationVersion(filenames[0] ?? '')?.length ?? 0;
+  for (let index = 0; index < filenames.length; index += 1) {
+    const name = filenames[index] ?? '';
+    const version = migrationVersion(name);
+    if (version === undefined) {
+      problems.push(`${name} has no numeric prefix`);
+      continue;
+    }
+    if (version.length !== width) {
+      problems.push(`${name} prefix width ${version.length}, expected ${width}`);
+    }
+    const previousName = filenames[index - 1];
+    const previous = previousName === undefined ? undefined : migrationVersion(previousName);
+    if (previous !== undefined && BigInt(version) <= BigInt(previous)) {
+      problems.push(`${name} (${version}) is not greater than ${previousName} (${previous})`);
+    }
+  }
+  return problems;
 }
 
 export function migrationVersion(filename: string): string | undefined {

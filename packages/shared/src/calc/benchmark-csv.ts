@@ -1,7 +1,7 @@
 export const BENCHMARK_CSV_RELATIVE_PATH = 'docs/research/benchmarks/measure_benchmarks.csv';
 export const BENCHMARK_SEED_RELATIVE_PATH = 'docs/research/benchmarks/seed_measure_benchmarks.sql';
 export const BENCHMARK_MIGRATION_RELATIVE_PATH =
-  'supabase/migrations/00061_measure_benchmarks_seed.sql';
+  'supabase/migrations/0007_measure_benchmarks_seed.sql';
 
 /** CSV `key` → existing `measure_code`. Variants share a code; province + cost_unit keep them unique. */
 export const BENCHMARK_MEASURE_BY_KEY = {

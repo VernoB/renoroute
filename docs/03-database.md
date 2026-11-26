@@ -107,7 +107,7 @@ Exemple `conditions` : `{"requires_program_pre_evaluation": true, "max_household
 
 ### 4.9 `measure_benchmarks` (éditable admin — ajout au schéma demandé)
 Fourchettes de coûts et d'économies par mesure, pour que **l'IA n'invente pas les chiffres**. Colonnes : id, province, measure, cost_low_cad, cost_high_cad, cost_unit, savings_pct_low/high, assumptions (jsonb), source_url, last_verified_at, is_active, updated_at. Unique (province, measure, cost_unit).
-**RLS** : lecture publique si actif ; écriture admin. Les trois valeurs d'enum ajoutées par le CSV (`ground_source_heat_pump`, `electrical_panel_upgrade`, `drain_water_heat_recovery`) sont commitées dans `0006_measure_code_values.sql` avant les lignes. Le seed (`00061_measure_benchmarks_seed.sql`, source unique `docs/research/benchmarks/measure_benchmarks.csv`) insère les fourchettes avec `is_active=false` jusqu'à vérification Brown. Postgres refuse d'utiliser une valeur d'enum dans la transaction qui l'`ALTER TYPE ... ADD VALUE` (`55P04`). Extra CSV (`name_*`, extrait, notes) dans `assumptions`. La table n'a pas `is_published`.
+**RLS** : lecture publique si actif ; écriture admin. Les trois valeurs d'enum ajoutées par le CSV (`ground_source_heat_pump`, `electrical_panel_upgrade`, `drain_water_heat_recovery`) sont commitées dans `0006_measure_code_values.sql` avant les lignes. Le seed (`0007_measure_benchmarks_seed.sql`, source unique `docs/research/benchmarks/measure_benchmarks.csv`) insère les fourchettes avec `is_active=false` jusqu'à vérification Brown. Postgres refuse d'utiliser une valeur d'enum dans la transaction qui l'`ALTER TYPE ... ADD VALUE` (`55P04`). Extra CSV (`name_*`, extrait, notes) dans `assumptions`. La table n'a pas `is_published`.
 
 ### 4.10 `contractors` (table MVP, fonctionnalités V2)
 Colonnes : id, profile_id (unique, V2 login), business_name, contact_email, contact_phone, website_url, service_fsas (text[]), measures (measure_code[]), languages, insurance_verified_at, licence_notes, status, subscription_status, stripe_customer_id, created_at, updated_at.
@@ -118,7 +118,7 @@ Colonnes : id, plan_id, homeowner_id, contractor_id, plan_item_ids, status, **co
 **RLS** : propriétaire lit les siens ; entrepreneur `vetted` lit ceux qui lui sont assignés ; écriture par Edge Function `create-lead` (V2).
 
 ### 4.12 `payments`
-Colonnes : id, owner_id (null après suppression du compte), plan_id, product_code (`renoroute_plan_standard` / `renoroute_plan_premium` ; montants dans `packages/shared/src/payments/products.ts`), amount_cents, tax_cents, currency (`cad`), status, **provider** (`stripe` | `revenuecat`, `0007_payments_provider.sql`), provider_event_id (idempotence), revenuecat_event_id (unique), stripe_checkout_session_id (unique), stripe_payment_intent_id (unique), stripe_event_last_id (idempotence Stripe), created_at, updated_at.
+Colonnes : id, owner_id (null après suppression du compte), plan_id, product_code (`renoroute_plan_standard` / `renoroute_plan_premium` ; montants dans `packages/shared/src/payments/products.ts`), amount_cents, tax_cents, currency (`cad`), status, **provider** (`stripe` | `revenuecat`, `0008_payments_provider.sql`), provider_event_id (idempotence), revenuecat_event_id (unique), stripe_checkout_session_id (unique), stripe_payment_intent_id (unique), stripe_event_last_id (idempotence Stripe), created_at, updated_at.
 **RLS** : lecture propriétaire/admin ; écriture uniquement `stripe-webhook` / `revenuecat-webhook` / `create-checkout-session`. Conservation pour fins fiscales (durée **à vérifier** avec comptable ; l'ARC exige généralement 6 ans). `plans.unlocked_at` reste l'entitlement (ADR-011).
 
 ### 4.13 `audit_log`
@@ -189,7 +189,7 @@ Quatre programmes **`is_published = true`** (Total Home, Enhanced, National Heat
 
 Le Programme national de remise pour les thermopompes reste `announced`. La recherche du 2026-11-22 a ajouté les seuils médians néo-écossais et confirmé le portail au début de 2027. `last_verified_at` de cette ligne est 2026-11-22. `name_fr_is_translation` est faux (nom français officiel).
 
-## 8.1 Nouvelle-Écosse (`0011_publish_ns.sql`, revue Brown 2026-11-24)
+## 8.1 Nouvelle-Écosse (`0012_publish_ns.sql`, revue Brown 2026-11-24)
 
 Migration non appliquée à la production. Programmes ouverts publiés, programmes fermés et Eco Shift (`paused`) non publiés. Nova Scotia Power : 18,324 ¢/kWh (date d'effet non indiquée) et 19,067 ¢/kWh au 2027-01-01, source le tarif PDF, vérifié le 2026-11-22. Détail : `docs/coverage-expansion.md`.
 

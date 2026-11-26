@@ -52,7 +52,7 @@ test('env example documents the store product ids and no live price ids', () => 
 
 test('the payments migration records provider without inventing a published flag', () => {
   const sql = readFileSync(
-    path.join(repoRoot, 'supabase/migrations/0007_payments_provider.sql'),
+    path.join(repoRoot, 'supabase/migrations/0008_payments_provider.sql'),
     'utf8',
   );
   assert.match(sql, /add column provider text not null default 'stripe'/);

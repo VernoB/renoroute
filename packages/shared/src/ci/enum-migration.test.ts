@@ -10,21 +10,33 @@ import {
   enumValuesUsedAfterAdd,
   fileOwnsTransaction,
   listMigrationFiles,
+  migrationPrefixProblems,
   migrationVersion,
 } from './enum-migration.ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const migrationsDir = path.join(repoRoot, 'supabase/migrations');
 
-test('migration versions sort the way the Supabase CLI does', () => {
+test('migration versions sort numerically, so 00061 is after 0011', () => {
   assert.equal(compareMigrationVersions('0005', '0006') < 0, true);
-  assert.equal(compareMigrationVersions('0006', '00061') < 0, true);
-  assert.equal(compareMigrationVersions('00061', '0007') < 0, true);
+  assert.equal(compareMigrationVersions('0011', '00061') < 0, true);
+  assert.equal(compareMigrationVersions('0006', '0007') < 0, true);
   const names = listMigrationFiles(migrationsDir);
   const enumFile = names.indexOf('0006_measure_code_values.sql');
-  const seedFile = names.indexOf('00061_measure_benchmarks_seed.sql');
+  const seedFile = names.indexOf('0007_measure_benchmarks_seed.sql');
   assert.equal(enumFile >= 0 && seedFile === enumFile + 1, true);
-  assert.equal(names[names.length - 1], '0011_publish_ns.sql');
+  assert.equal(names[names.length - 1], '0012_publish_ns.sql');
+});
+
+test('migration prefixes are the same width and strictly increasing', () => {
+  const lexical = [...listMigrationFiles(migrationsDir)].sort();
+  assert.deepEqual(migrationPrefixProblems(lexical), []);
+  const uneven = migrationPrefixProblems([
+    '0006_measure_code_values.sql',
+    '00061_measure_benchmarks_seed.sql',
+    '0007_payments_provider.sql',
+  ]);
+  assert.equal(uneven.length > 0, true);
 });
 
 test('a new enum value cannot be used in the same migration file', () => {
@@ -48,12 +60,12 @@ test('production still needs every migration after 0005, enum values before the 
   });
   assert.deepEqual(pending, [
     '0006_measure_code_values.sql',
-    '00061_measure_benchmarks_seed.sql',
-    '0007_payments_provider.sql',
-    '0008_canada_coverage.sql',
-    '0009_ns_rebate_drafts.sql',
-    '0010_ns_power_draft.sql',
-    '0011_publish_ns.sql',
+    '0007_measure_benchmarks_seed.sql',
+    '0008_payments_provider.sql',
+    '0009_canada_coverage.sql',
+    '0010_ns_rebate_drafts.sql',
+    '0011_ns_power_draft.sql',
+    '0012_publish_ns.sql',
   ]);
   const enumSql = readFileSync(path.join(migrationsDir, pending[0] ?? ''), 'utf8');
   const seedSql = readFileSync(path.join(migrationsDir, pending[1] ?? ''), 'utf8');
