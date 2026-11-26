@@ -22,7 +22,7 @@ Site statique (HTML/CSS/JS, aucune dépendance) qui reprend **le même design sy
 
 ## Formulaire : comment il enregistre
 `config.js → form.mode = 'auto'` choisit dans l'ordre :
-1. **Supabase** (recommandé, gratuit) : renseigner `supabaseUrl` + `supabaseAnonKey` (clé publique). Les inscriptions vont dans la table `waitlist` (`supabase/migrations/0002_waitlist.sql` : insertion seulement pour le public, lecture admin seulement, unicité du courriel, consentement obligatoire).
+1. **Supabase** (recommandé, gratuit) : le **même** projet que l'app (`ujqqgsxpnwrqyqsosdnt`). Renseigner `supabaseUrl` + `supabaseAnonKey` avec `EXPO_PUBLIC_SUPABASE_URL` et `EXPO_PUBLIC_SUPABASE_ANON_KEY` (clé publique). Les inscriptions vont dans la table `waitlist` (`supabase/migrations/0002_waitlist.sql` : insertion seulement pour le public, lecture admin seulement, unicité du courriel, consentement obligatoire). Pas de seconde base.
 2. **postUrl** : tout endpoint qui accepte un POST de formulaire.
 3. **mailto** (repli) : si `contactEmail` est une vraie adresse, ouvre l'app courriel du visiteur, déjà rempli.
 4. **none** : rien de configuré, la page dit clairement que les inscriptions ne sont pas encore ouvertes (**ne simule jamais un succès**).
@@ -30,7 +30,7 @@ Site statique (HTML/CSS/JS, aucune dépendance) qui reprend **le même design sy
 Anti-spam : champ piège (honeypot) + contraintes BD. Ajouter Turnstile/hCaptcha via une Edge Function si du spam apparaît.
 
 ## Activer Supabase pour le formulaire
-1. Créer le projet Supabase (région Canada si offerte), puis appliquer `0001_init.sql` et `0002_waitlist.sql` (`supabase db push` ou éditeur SQL).
+1. Utiliser le projet existant `ujqqgsxpnwrqyqsosdnt` (le même que l'app). Ne pas en créer un second. Si la table `waitlist` n'y est pas encore, appliquer les migrations du dépôt, dont `supabase/migrations/0002_waitlist.sql`.
 2. Ne pas commiter la clé. Pour GitHub Pages, poser `EXPO_PUBLIC_SUPABASE_URL` et `EXPO_PUBLIC_SUPABASE_ANON_KEY` dans l'environnement `github-pages` (Settings → Environments). Le workflow les écrit dans `_site/config.js` au déploiement. En local, les mêmes champs de `config.js` restent vides dans git.
 3. Faire une inscription test, vérifier la ligne dans Table Editor → `waitlist`.
 

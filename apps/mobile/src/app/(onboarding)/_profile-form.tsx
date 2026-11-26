@@ -156,6 +156,7 @@ export function ProfileScreen({
         onPress={() => {
           void submit();
         }}
+        testID="profile-save"
       >
         <Text className="font-inter-semibold text-button text-surface">
           {pending ? t('profile.saving') : t('profile.save')}

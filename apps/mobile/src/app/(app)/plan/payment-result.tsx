@@ -1,3 +1,4 @@
+import { entitlementFromUnlockedAt } from '@renoroute/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -53,5 +54,5 @@ async function loadUnlockedAt(planId: string): Promise<string | null> {
     .select('unlocked_at')
     .eq('id', planId)
     .maybeSingle();
-  return data && typeof data.unlocked_at === 'string' ? data.unlocked_at : null;
+  return entitlementFromUnlockedAt(data?.unlocked_at).unlockedAt;
 }

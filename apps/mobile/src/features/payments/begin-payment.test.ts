@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { beginPayment } from './begin-payment.ts';
+
+const planId = 'plan-1';
+
+test('a store platform never asks for a web checkout', async () => {
+  let checkedOut = false;
+  const result = await beginPayment({
+    platform: 'ios',
+    planId,
+    productCode: 'renoroute_plan_standard',
+    returnOrigin: 'https://example.com',
+    async purchase() {
+      return { ok: true };
+    },
+    async requestCheckout() {
+      checkedOut = true;
+      return { ok: true, url: 'https://checkout.stripe.com/c/pay/cs_test_x' };
+    },
+    openCheckout() {
+      checkedOut = true;
+    },
+  });
+  assert.equal(result, 'started');
+  assert.equal(checkedOut, false);
+});
+
+test('web opens a test checkout and refuses a live session URL', async () => {
+  const opened: string[] = [];
+  const started = await beginPayment({
+    platform: 'web',
+    planId,
+    productCode: 'renoroute_plan_standard',
+    returnOrigin: 'http://127.0.0.1:8081',
+    async purchase() {
+      throw new Error('store purchase on web');
+    },
+    async requestCheckout() {
+      return { ok: true, url: 'https://checkout.stripe.com/c/pay/cs_test_parity' };
+    },
+    openCheckout(url) {
+      opened.push(url);
+    },
+  });
+  assert.equal(started, 'started');
+  assert.deepEqual(opened, ['https://checkout.stripe.com/c/pay/cs_test_parity']);
+
+  const refused = await beginPayment({
+    platform: 'android',
+    planId,
+    productCode: 'renoroute_plan_premium',
+    returnOrigin: 'http://127.0.0.1:8081',
+    async purchase() {
+      return { ok: false, reason: 'not_configured' };
+    },
+    async requestCheckout() {
+      return {
+        ok: true,
+        url: 'https://checkout.stripe.com/c/pay/' + ['cs', 'live', 'nope'].join('_'),
+      };
+    },
+    openCheckout(url) {
+      opened.push(url);
+    },
+  });
+  assert.equal(refused, 'not_configured');
+
+  const live = await beginPayment({
+    platform: 'web',
+    planId,
+    productCode: 'renoroute_plan_standard',
+    returnOrigin: 'http://127.0.0.1:8081',
+    async purchase() {
+      return { ok: true };
+    },
+    async requestCheckout() {
+      return {
+        ok: true,
+        url: 'https://checkout.stripe.com/c/pay/' + ['cs', 'live', 'nope'].join('_'),
+      };
+    },
+    openCheckout(url) {
+      opened.push(url);
+    },
+  });
+  assert.equal(live, 'error');
+  assert.equal(opened.length, 1);
+});

@@ -1,3 +1,5 @@
+import { isAllowedAuthRedirect } from '../../../packages/shared/src/auth/redirects.ts';
+
 export type TikTokAuthInput = {
   code: string;
   codeVerifier: string;
@@ -44,7 +46,7 @@ export function parseTikTokAuthInput(body: unknown): TikTokAuthInput | null {
   const code = typeof record.code === 'string' ? record.code.trim() : '';
   const codeVerifier = typeof record.codeVerifier === 'string' ? record.codeVerifier.trim() : '';
   const redirectUri = typeof record.redirectUri === 'string' ? record.redirectUri.trim() : '';
-  if (!code || !codeVerifier || !redirectUri.startsWith('renoroute://')) {
+  if (!code || !codeVerifier || !isAllowedAuthRedirect(redirectUri)) {
     return null;
   }
   return { code, codeVerifier, redirectUri };

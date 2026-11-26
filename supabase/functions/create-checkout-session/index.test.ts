@@ -136,3 +136,53 @@ Deno.test('placeholder Stripe keys stay on the mock client', async () => {
     throw new Error('placeholder key called a live Stripe URL');
   }
 });
+
+Deno.test('rejects a live Stripe key and an unknown return origin', async () => {
+  const live = await createCheckoutSession(
+    { planId: 'plan-1', productCode: 'renoroute_plan_standard' },
+    ownerId,
+    store(),
+    mockStripeCheckoutClient(),
+    { ...env, STRIPE_SECRET_KEY: ['sk', 'live', '51abc'].join('_') },
+  );
+  if (live.ok !== false || live.reason !== 'error') {
+    throw new Error(`live key was accepted: ${JSON.stringify(live)}`);
+  }
+  const evil = await createCheckoutSession(
+    {
+      planId: 'plan-1',
+      productCode: 'renoroute_plan_standard',
+      returnOrigin: 'https://evil.example',
+    },
+    ownerId,
+    store(),
+    mockStripeCheckoutClient(),
+    env,
+  );
+  if (evil.ok !== false || evil.reason !== 'invalid') {
+    throw new Error(`evil origin was accepted: ${JSON.stringify(evil)}`);
+  }
+  const recorded: string[] = [];
+  const web = await createCheckoutSession(
+    {
+      planId: 'plan-1',
+      productCode: 'renoroute_plan_standard',
+      returnOrigin: 'http://127.0.0.1:8081',
+    },
+    ownerId,
+    store(),
+    {
+      async createSession(input) {
+        recorded.push(input.successUrl);
+        return { id: 'cs_test_web', url: 'https://checkout.stripe.test/web' };
+      },
+    },
+    env,
+  );
+  if (web.ok !== true || !recorded[0]?.includes('http://127.0.0.1:8081/plan/payment-result')) {
+    throw new Error(`web return url missing: ${JSON.stringify(web)} ${recorded.join(',')}`);
+  }
+  if (!recorded[0]?.includes('{CHECKOUT_SESSION_ID}')) {
+    throw new Error('stripe session placeholder missing');
+  }
+});

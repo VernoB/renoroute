@@ -236,6 +236,25 @@ export {
   type PlanProductCode,
 } from './payments/products.ts';
 export {
+  isStripeTestCheckoutUrl,
+  mayLinkToWebCheckout,
+  resolveCheckoutUrls,
+  stripeKeyMode,
+  webCheckoutUrls,
+  type StripeKeyMode,
+} from './payments/channel.ts';
+export { entitlementFromUnlockedAt, type Entitlement } from './payments/entitlement.ts';
+export {
+  authRedirectUrls,
+  HOSTED_AUTH_CALLBACK,
+  isAllowedAuthRedirect,
+  isAllowedWebOrigin,
+  LOCAL_SUPABASE_AUTH_CALLBACK,
+  NATIVE_AUTH_CALLBACK,
+  redirectForPlatform,
+  SUPABASE_PROJECT_REF,
+} from './auth/redirects.ts';
+export {
   parsePaymentEvent,
   previewStillLimited,
   rebuildPlanContent,

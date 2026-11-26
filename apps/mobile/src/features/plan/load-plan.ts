@@ -1,4 +1,4 @@
-import type { AppLocale } from '@renoroute/shared';
+import { entitlementFromUnlockedAt, type AppLocale } from '@renoroute/shared';
 
 import { supabase } from '@/lib/supabase';
 
@@ -69,7 +69,7 @@ export async function loadPlanView(planId: string, locale: AppLocale): Promise<P
   });
   return {
     id: plan.id,
-    unlocked: typeof plan.unlocked_at === 'string',
+    unlocked: entitlementFromUnlockedAt(plan.unlocked_at).unlocked,
     totalCostLowCad: numberOrNull(plan.total_cost_low_cad),
     totalCostHighCad: numberOrNull(plan.total_cost_high_cad),
     annualSavingsLowCad: numberOrNull(plan.annual_savings_low_cad),

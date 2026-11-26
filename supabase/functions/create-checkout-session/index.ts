@@ -1,3 +1,7 @@
+import {
+  resolveCheckoutUrls,
+  stripeKeyMode,
+} from '../../../packages/shared/src/payments/channel.ts';
 import { resolvePlanProduct } from '../../../packages/shared/src/payments/products.ts';
 
 export type CheckoutPlan = {
@@ -47,6 +51,7 @@ export type CreateCheckoutEnv = {
   CHECKOUT_SUCCESS_URL?: string;
   CHECKOUT_CANCEL_URL?: string;
   STRIPE_SECRET_KEY?: string;
+  APP_ENV?: string;
 };
 
 export function mockStripeCheckoutClient(
@@ -66,8 +71,16 @@ export function stripeClientFromEnv(
   env: CreateCheckoutEnv,
   fetchFn: typeof fetch = fetch,
 ): StripeCheckoutClient {
-  const key = env.STRIPE_SECRET_KEY ?? '';
-  if (!key || key.includes('replace_me')) {
+  const mode = stripeKeyMode(env.STRIPE_SECRET_KEY);
+  const hosted = env.APP_ENV === 'production' || env.APP_ENV === 'preview';
+  if (mode === 'refused' || (mode === 'missing' && hosted)) {
+    return {
+      async createSession() {
+        throw new Error(mode === 'refused' ? 'stripe_live_refused' : 'stripe_unconfigured');
+      },
+    };
+  }
+  if (mode === 'missing') {
     return mockStripeCheckoutClient();
   }
   return {
@@ -75,7 +88,7 @@ export function stripeClientFromEnv(
       const response = await fetchFn('https://api.stripe.com/v1/checkout/sessions', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${key}`,
+          Authorization: `Bearer ${env.STRIPE_SECRET_KEY ?? ''}`,
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: new URLSearchParams({
@@ -104,7 +117,12 @@ export function stripeClientFromEnv(
 }
 
 export async function createCheckoutSession(
-  input: { planId: unknown; productCode: unknown; amountCents?: unknown },
+  input: {
+    planId: unknown;
+    productCode: unknown;
+    amountCents?: unknown;
+    returnOrigin?: unknown;
+  },
   ownerId: string,
   store: CheckoutStore,
   stripe: StripeCheckoutClient,
@@ -133,10 +151,12 @@ export async function createCheckoutSession(
     return { ok: false, reason: 'already_paid' };
   }
 
-  const successUrl = env.CHECKOUT_SUCCESS_URL;
-  const cancelUrl = env.CHECKOUT_CANCEL_URL;
-  if (!successUrl || !cancelUrl) {
+  if (stripeKeyMode(env.STRIPE_SECRET_KEY) === 'refused') {
     return { ok: false, reason: 'error' };
+  }
+  const urls = resolveCheckoutUrls(env, input.returnOrigin, plan.id);
+  if (!urls) {
+    return { ok: false, reason: 'invalid' };
   }
 
   try {
@@ -145,8 +165,8 @@ export async function createCheckoutSession(
       ownerId,
       productCode: product.code,
       amountCents: product.amountCents,
-      successUrl,
-      cancelUrl,
+      successUrl: urls.successUrl,
+      cancelUrl: urls.cancelUrl,
     });
     await store.insertPendingPayment({
       ownerId,
@@ -210,11 +230,12 @@ async function serveCreateCheckout(request: Request, body: unknown): Promise<Cre
   }
   const payload =
     body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-  return createCheckoutSession(
+    return createCheckoutSession(
     {
       planId: payload.planId,
       productCode: payload.productCode,
       amountCents: payload.amountCents,
+      returnOrigin: payload.returnOrigin,
     },
     user.id,
     createCheckoutStore(

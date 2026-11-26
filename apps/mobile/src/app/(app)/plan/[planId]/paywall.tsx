@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 
+import { beginPayment } from '@/features/payments/begin-payment';
 import { PaywallScreen } from '@/features/payments/paywall-screen';
 import { purchasesClientFromEnv } from '@/features/payments/purchases-client';
 import { supabase } from '@/lib/supabase';
@@ -20,13 +21,28 @@ export default function PaywallRoute() {
       channel={channel}
       messageKey={messageKey}
       onPay={(code) => {
-        void startPayment(channel, planId, code).then((result) => {
+        void beginPayment({
+          platform: Platform.OS,
+          planId: planId ?? '',
+          productCode: code,
+          returnOrigin: typeof window === 'undefined' ? '' : window.location.origin,
+          purchase: (productCode) =>
+            purchasesClientFromEnv(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY).purchase(
+              productCode,
+            ),
+          requestCheckout: requestWebCheckout,
+          openCheckout: (url) => {
+            window.location.assign(url);
+          },
+        }).then((result) => {
           setBusy(false);
           if (result === 'started') {
-            router.push({
-              pathname: '/(app)/plan/payment-result',
-              params: { planId: planId ?? '', status: 'waiting' },
-            });
+            if (Platform.OS !== 'web') {
+              router.push({
+                pathname: '/(app)/plan/payment-result',
+                params: { planId: planId ?? '', status: 'waiting' },
+              });
+            }
             return;
           }
           setMessageKey(
@@ -43,32 +59,17 @@ export default function PaywallRoute() {
   );
 }
 
-async function startPayment(
-  channel: 'iap' | 'web',
-  planId: string | undefined,
-  productCode: PlanProductCode,
-): Promise<'started' | 'cancelled' | 'not_configured' | 'error'> {
-  if (!planId) {
-    return 'error';
-  }
-  if (channel === 'iap') {
-    const client = purchasesClientFromEnv(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY);
-    const result = await client.purchase(productCode);
-    if (result.ok) {
-      return 'started';
-    }
-    return result.reason === 'cancelled' || result.reason === 'not_configured'
-      ? result.reason
-      : 'error';
-  }
+async function requestWebCheckout(body: {
+  planId: string;
+  productCode: PlanProductCode;
+  returnOrigin: string;
+}): Promise<{ ok?: boolean; url?: string } | null> {
   if (!supabase) {
-    return 'not_configured';
+    return null;
   }
-  const { data } = await supabase.functions.invoke('create-checkout-session', {
-    body: { planId, productCode, amountCents: 1 },
-  });
-  if (data && typeof data === 'object' && 'ok' in data && data.ok === true && 'url' in data) {
-    return 'started';
+  const { data } = await supabase.functions.invoke('create-checkout-session', { body });
+  if (!data || typeof data !== 'object') {
+    return null;
   }
-  return 'error';
+  return data as { ok?: boolean; url?: string };
 }

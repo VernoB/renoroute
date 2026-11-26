@@ -1,6 +1,7 @@
 import { type PlanOutput } from '../../../packages/shared/src/ai/plan.ts';
 
 import { applyPaymentEvent, type UnlockStore } from './payment-event.ts';
+import { entitlementFromUnlockedAt } from '../../../packages/shared/src/payments/entitlement.ts';
 import { type PaymentEvent } from '../../../packages/shared/src/payments/unlock.ts';
 
 const preview: PlanOutput = {
@@ -130,5 +131,50 @@ Deno.test('a refund relocks the plan', async () => {
   }
   if (store.unlockedAt !== null) {
     throw new Error('unlocked_at stayed set after refund');
+  }
+});
+
+Deno.test('one account entitlement is the same row for web and mobile', async () => {
+  const store = memoryStore();
+  const read = () => entitlementFromUnlockedAt(store.unlockedAt);
+  const webBefore = read();
+  const mobileBefore = read();
+  if (webBefore.unlocked || mobileBefore.unlocked) {
+    throw new Error('a new plan was already unlocked');
+  }
+  await applyPaymentEvent(
+    { ...purchase, provider: 'stripe', eventId: 'stripe-1', externalId: 'cs_test_1' },
+    store,
+    '2026-11-25T12:00:00.000Z',
+  );
+  const webPaid = read();
+  const mobilePaid = read();
+  if (!webPaid.unlocked || webPaid.unlockedAt !== mobilePaid.unlockedAt) {
+    throw new Error('stripe unlock was not visible to both clients');
+  }
+  await applyPaymentEvent(
+    { ...purchase, provider: 'stripe', eventId: 'stripe-refund', externalId: 'cs_test_1', kind: 'refund' },
+    store,
+    '2026-11-25T13:00:00.000Z',
+  );
+  if (read().unlocked || entitlementFromUnlockedAt(store.unlockedAt).unlocked) {
+    throw new Error('stripe refund did not lock both clients');
+  }
+  await applyPaymentEvent(
+    { ...purchase, provider: 'revenuecat', eventId: 'rc-1', externalId: 'rc-txn' },
+    store,
+    '2026-11-25T14:00:00.000Z',
+  );
+  const afterStore = read();
+  if (!afterStore.unlocked || afterStore.unlockedAt !== entitlementFromUnlockedAt(store.unlockedAt).unlockedAt) {
+    throw new Error('store purchase was not the same entitlement');
+  }
+  await applyPaymentEvent(
+    { ...purchase, provider: 'revenuecat', eventId: 'rc-refund', externalId: 'rc-txn', kind: 'refund' },
+    store,
+    '2026-11-25T15:00:00.000Z',
+  );
+  if (read().unlocked) {
+    throw new Error('store refund did not lock the shared entitlement');
   }
 });

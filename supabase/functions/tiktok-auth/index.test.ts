@@ -58,6 +58,20 @@ function store(overrides: Partial<TikTokAuthStore> = {}): TikTokAuthStore {
   };
 }
 
+Deno.test('tiktok-auth accepts the web callback and rejects another host', () => {
+  if (parseTikTokAuthInput({ code: 'c', codeVerifier: 'v', redirectUri: 'https://evil.example/auth/callback' })) {
+    throw new Error('expected evil redirect to be rejected');
+  }
+  const web = parseTikTokAuthInput({
+    code: 'c',
+    codeVerifier: 'v',
+    redirectUri: 'http://127.0.0.1:8081/auth/callback',
+  });
+  if (web?.redirectUri !== 'http://127.0.0.1:8081/auth/callback') {
+    throw new Error('expected the local web redirect');
+  }
+});
+
 Deno.test('tiktok-auth rejects a body without a PKCE code', () => {
   if (parseTikTokAuthInput({ code: '', codeVerifier: 'x', redirectUri: 'https://evil.example' })) {
     throw new Error('expected invalid input');

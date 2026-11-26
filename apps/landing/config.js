@@ -1,6 +1,9 @@
 /* config.js — THE single configuration spot for the landing page.
  * Brand values MIRROR packages/shared/src/config/brand.ts (rename the app there AND here).
  * Contains NO secrets: the Supabase anon/publishable key is public by design (RLS = insert-only).
+ * Same project as the mobile app and Expo web: ujqqgsxpnwrqyqsosdnt.
+ * Deploy fills supabaseUrl / supabaseAnonKey from EXPO_PUBLIC_SUPABASE_URL and
+ * EXPO_PUBLIC_SUPABASE_ANON_KEY. Do not point this form at a second database.
  */
 window.RR_CONFIG = {
   brand: {

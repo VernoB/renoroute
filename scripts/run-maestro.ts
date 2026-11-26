@@ -4,7 +4,12 @@ import { existsSync } from 'node:fs';
 import { BRAND } from '../packages/shared/src/config/brand.ts';
 import { maestroPlan } from '../packages/shared/src/ci/maestro-plan.ts';
 
-const flow = 'apps/mobile/.maestro/app-launches.yaml';
+const flows = [
+  'apps/mobile/.maestro/app-launches.yaml',
+  'apps/mobile/.maestro/email-otp.yaml',
+  'apps/mobile/.maestro/onboarding.yaml',
+  'apps/mobile/.maestro/paywall.yaml',
+];
 
 function commandExists(name: string): boolean {
   const checker = process.platform === 'win32' ? 'where.exe' : 'which';
@@ -43,14 +48,14 @@ const online = devices.filter((device) => device.state === 'device');
 const ready = online.filter((device) => isBooted(device.serial));
 
 const plan = maestroPlan({
-  flowExists: existsSync(flow),
+  flowExists: flows.every((flow) => existsSync(flow)),
   maestroInstalled: commandExists('maestro'),
   adbInstalled: commandExists('adb'),
   deviceOnline: ready.length > 0,
 });
 
 if (plan === 'missing-flow') {
-  process.stderr.write(`Missing Maestro flow: ${flow}\n`);
+  process.stderr.write(`Missing Maestro flow: ${flows.join(', ')}\n`);
   process.exit(1);
 }
 
@@ -68,7 +73,7 @@ if (plan === 'skip') {
   process.exit(0);
 }
 
-const run = spawnSync('maestro', ['test', '-e', `APP_ID=${BRAND.iosBundleId}`, flow], {
+const run = spawnSync('maestro', ['test', '-e', `APP_ID=${BRAND.iosBundleId}`, ...flows], {
   encoding: 'utf8',
   shell: process.platform === 'win32',
 });

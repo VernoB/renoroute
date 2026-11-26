@@ -1,5 +1,4 @@
-import { BRAND } from '@renoroute/shared/config/brand';
-import * as AuthSession from 'expo-auth-session';
+import { redirectForPlatform } from '@renoroute/shared';
 import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
@@ -21,9 +20,10 @@ import { startTikTokAuthorize } from './social-tiktok';
 type Auth = NonNullable<typeof supabase>['auth'];
 type Functions = NonNullable<typeof supabase>['functions'];
 
-/** TODO(verify): allow this redirect in Supabase Auth and provider consoles. */
-const redirectTo = () =>
-  AuthSession.makeRedirectUri({ scheme: BRAND.scheme, path: 'auth/callback' });
+function redirectTo(): string | null {
+  const origin = typeof window === 'undefined' ? null : window.location.origin;
+  return redirectForPlatform(Platform.OS, origin);
+}
 
 export function requestSocialSignIn(provider: SocialProvider): Promise<SocialSignInResult> {
   const config = socialClientIds({
@@ -33,17 +33,21 @@ export function requestSocialSignIn(provider: SocialProvider): Promise<SocialSig
     EXPO_PUBLIC_FACEBOOK_APP_ID: process.env.EXPO_PUBLIC_FACEBOOK_APP_ID,
     EXPO_PUBLIC_TIKTOK_CLIENT_KEY: process.env.EXPO_PUBLIC_TIKTOK_CLIENT_KEY,
   });
+  const redirect = redirectTo();
+  if (!redirect) {
+    return Promise.resolve({ ok: false, failure: 'rejected' });
+  }
   return signInWithSocial({
     provider,
     client: supabase ? portFrom(supabase.auth, supabase.functions) : null,
     platform: Platform.OS,
     config,
-    redirectTo: redirectTo(),
+    redirectTo: redirect,
     openAuthSession,
     startTikTokAuthorize: () =>
       startTikTokAuthorize({
         clientKey: config.tiktokClientKey ?? '',
-        redirectTo: redirectTo(),
+        redirectTo: redirect,
       }),
   });
 }

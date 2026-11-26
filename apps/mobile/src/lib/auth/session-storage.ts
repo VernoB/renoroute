@@ -53,6 +53,32 @@ export function createChunkedStorage(store: KeyValueStore): KeyValueStore {
   };
 }
 
+type WebStore = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+};
+
+/** Web auth has to survive the OAuth redirect, so the session lives in localStorage. */
+export function createWebStorage(): KeyValueStore {
+  return {
+    async getItem(key) {
+      return browserStorage()?.getItem(key) ?? null;
+    },
+    async setItem(key, value) {
+      browserStorage()?.setItem(key, value);
+    },
+    async removeItem(key) {
+      browserStorage()?.removeItem(key);
+    },
+  };
+}
+
+function browserStorage(): WebStore | null {
+  const store = (globalThis as { localStorage?: WebStore }).localStorage;
+  return store ?? null;
+}
+
 export const supabaseAuthOptions = {
   autoRefreshToken: true,
   persistSession: true,

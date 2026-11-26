@@ -21,7 +21,11 @@ export function PaymentResultScreen({
           : 'payments.failed';
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pb-8 pt-6">
-      <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
+      <Text
+        accessibilityRole="header"
+        className="font-display text-h1 text-neutral-900"
+        testID={`payment-result-${status}`}
+      >
         {t(titleKey)}
       </Text>
       {status === 'success' ? null : (

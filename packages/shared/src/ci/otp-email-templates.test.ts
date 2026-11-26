@@ -70,6 +70,9 @@ describe('OTP email templates', () => {
     assert.equal(/^SMTP_(HOST|PORT|USER|PASS|SENDER)=/m.test(env), false);
     assert.equal(secretProblem(env.split('Auth email SMTP')[1] ?? ''), undefined);
     assert.equal(/^\[auth\.email\.smtp\]/m.test(config), false);
-    assert.equal(/^\[auth\.email\.template\.magic_link\]/m.test(config), false);
+    const template =
+      /\[auth\.email\.template\.magic_link\][\s\S]*?content_path\s*=\s*"([^"]+)"/.exec(config);
+    assert.equal(template?.[1], './supabase/templates/email/otp-en.html');
+    assert.equal(readRepoFile(template?.[1] ?? '').includes(EMAIL_OTP_FIELD), true);
   });
 });

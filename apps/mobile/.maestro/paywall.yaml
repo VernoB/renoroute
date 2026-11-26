@@ -1,6 +1,10 @@
-# Sandbox only: no Stripe card, no store purchase.
+# Sandbox only: store billing on device. No card number. No web checkout link.
 appId: ${APP_ID}
 ---
 - launchApp
-- assertVisible:
-    id: app-ready
+- extendedWaitUntil:
+    visible:
+      id: app-ready
+    timeout: 60000
+- assertNotVisible:
+    id: paywall-channel-web

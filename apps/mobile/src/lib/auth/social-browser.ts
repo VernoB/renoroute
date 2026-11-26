@@ -1,3 +1,6 @@
+import { isAllowedAuthRedirect } from '@renoroute/shared';
+import { Platform } from 'react-native';
+
 import { loadOptionalModule } from '@/lib/optional-native';
 
 import { readOAuthCallback, type AuthSessionResult } from './social-sign-in';
@@ -15,6 +18,13 @@ export async function openAuthSession(
   authUrl: string,
   redirectTo: string,
 ): Promise<AuthSessionResult> {
+  if (Platform.OS === 'web') {
+    if (!isAllowedAuthRedirect(redirectTo) || typeof window === 'undefined') {
+      return { type: 'error' };
+    }
+    window.location.assign(authUrl);
+    return new Promise(() => undefined);
+  }
   const browser = await webBrowser();
   if (!browser) {
     return { type: 'error' };

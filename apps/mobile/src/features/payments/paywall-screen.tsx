@@ -23,7 +23,11 @@ export function PaywallScreen(props: PaywallScreenProps) {
   const payKey = props.channel === 'iap' ? 'payments.payIap' : 'payments.payWeb';
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pb-8 pt-6">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="gap-4 px-4 pb-8 pt-6"
+      testID={`paywall-channel-${props.channel}`}
+    >
       <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
         {t('payments.title')}
       </Text>
