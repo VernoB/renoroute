@@ -262,8 +262,8 @@ otp_expiry = 3600
 # Email OTP uses the magic_link template type (one subject + one content_path).
 # FR and EN bodies: supabase/templates/email/otp-fr.html and otp-en.html.
 # Local Mailpit uses the English body so Playwright can read {{ .Token }}.
-# Hosted mail must still choose the file from the sign-up locale. Do not config-push
-# this section: it would freeze English. TODO(verify): an Auth send-email hook.
+# Do not enable [auth.hook.send_email] here: that would replace this template.
+# Hosted Auth calls functions/send-email, which picks otp-fr.html or otp-en.html.
 # The Go field is {{ .Token }} (email templates). SMS uses {{ .Code }}.
 [auth.email.template.magic_link]
 subject = "Your sign-in code"
@@ -393,6 +393,11 @@ authorization_url_path = "/oauth/consent"
 allow_dynamic_registration = false
 
 [functions.tiktok-auth]
+verify_jwt = false
+
+# GoTrue calls this with the send-email hook secret, not a user JWT.
+# The hook stays off in this file so local Mailpit keeps the English OTP template.
+[functions.send-email]
 verify_jwt = false
 
 [edge_runtime]

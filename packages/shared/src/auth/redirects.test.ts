@@ -37,6 +37,12 @@ test('local auth config and the setup doc list every app redirect', () => {
   for (const url of authRedirectUrls()) {
     assert.equal(toml.includes(url), true, url);
     assert.equal(setup.includes(url), true, url);
+    const checklist = setup.split('## 5b.')[1]?.split('## 6.')[0] ?? '';
+    assert.equal(
+      checklist.split('\n').some((line) => line.startsWith('- [ ]') && line.includes(url)),
+      true,
+      url,
+    );
   }
   assert.equal(setup.includes(HOSTED_AUTH_CALLBACK), true);
   assert.equal(setup.includes(LOCAL_SUPABASE_AUTH_CALLBACK), true);

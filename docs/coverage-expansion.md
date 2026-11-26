@@ -62,9 +62,11 @@ La colonne `name_fr_is_translation` est ajoutée dans `0012`. `database.types.ts
 
 ## Historique de production après le renumérotage
 
-Les SQL de `0006` à `0012` sont appliqués à la main sur renoroute-prod, dans cet ordre, avec les anciens noms de fichiers comme `name`. L'API enregistre en général un horodatage dans `version`, pas le préfixe du fichier. Après le renumérotage, `supabase db push` s'arrête : ces versions distantes n'existent pas dans `supabase/migrations`. Il ne réapplique pas le SQL tout seul.
+État au 2026-11-25 : la réconciliation ci-dessous est faite. `schema_migrations.version` sur renoroute-prod vaut `0001` … `0014`. La prochaine migration est `0015`. Ne pas relancer `migration repair` ni réappliquer `0013` ou `0014`.
 
-Réconciliation, à lancer seulement après `supabase migration list`, et jamais tant que la liste n'est pas relue :
+Les SQL de `0006` à `0012` ont été appliqués à la main sur renoroute-prod, dans cet ordre, avec les anciens noms de fichiers comme `name`. L'API avait enregistré un horodatage dans `version`, pas le préfixe du fichier. Après le renumérotage, `supabase db push` s'arrêtait : ces versions distantes n'existaient pas dans `supabase/migrations`.
+
+Réconciliation déjà exécutée (ne pas la refaire) :
 
 1. `supabase migration repair --status reverted` sur chaque version horodatée de ces sept applications. Ça ne retire que la ligne d'historique.
 2. `supabase migration repair --status applied 0006 0007 0008 0009 0010 0011 0012` pour marquer les fichiers locaux comme déjà appliqués.

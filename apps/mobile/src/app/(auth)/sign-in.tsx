@@ -7,6 +7,7 @@ import {
 } from '@/features/onboarding/onboarding';
 import { analytics } from '@/lib/analytics';
 import { requestEmailCode } from '@/lib/auth/email-otp';
+import i18n from '@/lib/i18n';
 import type { SocialProvider, SocialSignInResult } from '@/lib/auth/social-sign-in';
 
 import { SignInScreen } from './_sign-in-form';
@@ -30,7 +31,7 @@ export default function SignInRoute() {
         router.push({ pathname: '/(auth)/verify', params: { email } });
       }}
       platform={Platform.OS}
-      requestCode={requestEmailCode}
+      requestCode={(email) => requestEmailCode(email, i18n.language)}
       signInWithSocial={requestSocialSignIn}
     />
   );

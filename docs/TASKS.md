@@ -3,6 +3,8 @@
 Légende : **Rôle** `TL` Tech Lead · `MOB` Mobile · `BE` Backend/DB · `AI` IA · `UX` Design · `SEC` Sécurité · `QA` Test · `OPS` DevOps. **Taille** S (≤ ½ jour agent), M (≤ 2 jours), L (> 2 jours, à découper si possible).
 Règle : une tâche = une PR. Cocher `[x]` et ajouter `(PR #n)` en fin de ligne. Respecter l'ordre sauf indication « parallélisable ». Décisions de Brown signalées par 🟨.
 
+Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.version` vaut exactement `0001` à `0014` (confirmé le 2026-11-25, y compris `0012_publish_ns`, `0013_reviewed_reference_data`, `0014_function_search_path_and_execute`). La prochaine migration est `0015`. Ne pas réappliquer `0001`–`0014`.
+
 ## M0 — Mise en place
 - [x] **M0-01** Initialiser le monorepo pnpm (`apps/mobile`, `packages/shared`, `supabase/`), `tsconfig.base.json` strict, Prettier, ESLint. — `TL` · S (local, pas de PR : dépôt pas encore sous git)
   - AC : `pnpm install`, `pnpm lint`, `pnpm typecheck` passent ; structure = `01-architecture.md` §4 ; `brand.ts` déplacé/importable via `@renoroute/shared`.
@@ -35,7 +37,7 @@ Règle : une tâche = une PR. Cocher `[x]` et ajouter `(PR #n)` en fin de ligne.
   - AC : FR/EN complets ; a11y labels ; états erreur/chargement ; test RNTL + flow Maestro.
 - [ ] **M1-03** Sign in with Apple + Google. — `MOB` · M — **BLOCKED: needs Brown** (écran FR/EN et tests en place, Apple seulement sur iOS ; pas d'essai sur appareil réel, Apple 4.8 TODO(verify), aucun compte développeur créé).
   - AC : fonctionne sur appareils réels (dev build) ; conforme à Apple 4.8 (à vérifier).
-- [ ] **M1-04** SMTP custom (Resend ou autre) + modèles de courriel OTP FR/EN. — `OPS` · S — **BLOCKED: needs Brown** (modèles FR/EN dans `supabase/templates/email/` ; aucun compte SMTP, SPF/DKIM non prouvés, un seul corps Auth possible).
+- [ ] **M1-04** SMTP custom (Resend ou autre) + modèles de courriel OTP FR/EN. — `OPS` · S — **BLOCKED: needs Brown** (corps FR/EN dans `supabase/templates/email/` ; hook `send-email` choisit la langue ; aucun compte SMTP, SPF/DKIM non prouvés ; le hook n'est pas activé en local pour laisser Mailpit en anglais).
   - AC : SPF/DKIM ok ; courriel bilingue selon `locale`.
 - [x] **M1-05** S04 Consentements (CGU, IA, marketing séparés, non pré-cochés) → `profiles.consent_*`. — `MOB`/`SEC` · S (local, pas de PR ; version `2026-10-draft`, TODO(verify) jusqu'à M1-06)
   - AC : impossible de générer un plan sans `consent_ai_at` (test) ; versions de CGU enregistrées.
@@ -130,7 +132,7 @@ Règle : une tâche = une PR. Cocher `[x]` et ajouter `(PR #n)` en fin de ligne.
 
 ## M8 — Confiance, Canada, parité
 - [ ] **M8-01** Connexion marquée (logo, confiance, OTP 6 cases, consentements en cartes, reduce motion). — `MOB`/`UX` · M (local, pas de PR ; RNTL FR/EN ; captures émulateur et haptics réels **BLOCKED: no device this session**)
-- [ ] **M8-02** Couverture NB + NS + fédéral. Province ISO, programmes NS ouverts publiés dans `0012` (pas encore appliqué en production), liste d'attente courriel+province hors couverture pleine. — `BE`/`MOB` · L (local ; `docs/coverage-expansion.md` ; Brown a approuvé la recherche du 2026-11-22)
+- [ ] **M8-02** Couverture NB + NS + fédéral. Province ISO, programmes NS ouverts publiés dans `0012` (déjà appliqué en production). Production au schéma `0014`. Prochaine migration : `0015`. Liste d'attente courriel+province hors couverture pleine. — `BE`/`MOB` · L (local ; `docs/coverage-expansion.md` ; Brown a approuvé la recherche du 2026-11-22)
 - [ ] **M8-03** Photos sur le plan + saisie web (fichier, caméra, dépôt) + `docs/parity-matrix.md`. — `MOB` · M (Playwright navigateur **BLOCKED: dépendance non ajoutée** ; Maestro photos non relancé)
 
 ## Après MVP (aperçu, non détaillé)

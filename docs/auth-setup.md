@@ -63,70 +63,53 @@ Un seul projet pour l'app mobile, Expo web et la liste d'attente du site. URL pu
 5. Stripe **test** seulement : `supabase secrets set STRIPE_SECRET_KEY=sk_test_…` et `STRIPE_WEBHOOK_SECRET=whsec_…`. Une clé live (préfixe autre que `sk_test_` / `rk_test_`) est refusée par le code.
 6. Webhook Stripe (mode test) : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/stripe-webhook` — événements `checkout.session.completed` et `charge.refunded`.
 7. Webhook RevenueCat : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/revenuecat-webhook` — le header `Authorization` vaut `REVENUECAT_WEBHOOK_AUTH`.
-8. Authentication → Email Templates → Magic Link : coller le corps de `supabase/templates/email/otp-fr.html` ou `otp-en.html` selon la locale (le champ est `{{ .Token }}`). Le `config.toml` local pointe vers le fichier anglais seulement, pour Mailpit. Ne pas le pousser tel quel : il figerait l'anglais. Le hook d'envoi bilingue reste **TODO(verify)** (`docs/05-security.md`).
+8. Ne pas coller un seul modèle Magic Link en production : ça figerait une langue. Déployer `send-email`, puis activer le hook (checklist §5b). Le `config.toml` local garde `otp-en.html` pour Mailpit et n'active pas le hook.
 
 Le callback des fournisseurs Google, Facebook et Apple est `{SUPABASE_URL}/auth/v1/callback`, pas l'URL de l'app. En local : `http://127.0.0.1:54321/auth/v1/callback`. En production : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`.
 
-## 5b. Ce que Brown colle dans chaque tableau de bord
+## 5b. Checklist — une case par URL ou secret
 
-Remplacer `https://preview.example.com` et `https://example.com` quand les domaines existent (**TODO(verify)**). Ne pas créer les comptes à la place de Brown.
+Remplacer `https://preview.example.com` et `https://example.com` quand les domaines existent (**TODO(verify)**). Ne pas créer les comptes à la place de Brown. Ne pas lancer `supabase config push`.
 
-### Supabase (Authentication → URL Configuration)
-
-Même liste que le point 2 ci-dessus. Ne pas lancer `supabase config push` vers la production depuis l'agent : le fichier `supabase/config.toml` ne règle que le stack local.
-
-### Google Cloud (client OAuth « Web application »)
-
-- Authorized redirect URIs :
-  - `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
-  - `http://127.0.0.1:54321/auth/v1/callback`
-- Authorized JavaScript origins :
-  - `http://127.0.0.1:8081`
-  - `http://localhost:8081`
-  - `http://127.0.0.1:8091`
-  - `http://localhost:8091`
-  - `https://preview.example.com`
-  - `https://example.com`
-- Les clients iOS et Android gardent le schéma `renoroute://auth/callback` (section 1). Pas de secret dans l'app.
-
-### Meta (Facebook Login → Settings)
-
-- Valid OAuth Redirect URIs :
-  - `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
-  - `http://127.0.0.1:54321/auth/v1/callback`
-- App Domains (quand le domaine existe) : `example.com` et `preview.example.com` (**TODO(verify)**).
-- Site URL : `https://example.com` (**TODO(verify)**).
-
-### TikTok Login Kit
-
-Redirect URI, exactement (TikTok n'utilise pas le callback Supabase) :
-
-- `renoroute://auth/callback`
-- `http://127.0.0.1:8081/auth/callback`
-- `http://localhost:8081/auth/callback`
-- `http://127.0.0.1:8091/auth/callback`
-- `http://localhost:8091/auth/callback`
-- `https://preview.example.com/auth/callback`
-- `https://example.com/auth/callback`
+- [ ] Supabase → Authentication → URL Configuration → Site URL : `https://example.com`
+- [ ] Supabase → Redirect URLs : `http://127.0.0.1:8081/auth/callback`
+- [ ] Supabase → Redirect URLs : `http://localhost:8081/auth/callback`
+- [ ] Supabase → Redirect URLs : `http://127.0.0.1:8091/auth/callback`
+- [ ] Supabase → Redirect URLs : `http://localhost:8091/auth/callback`
+- [ ] Supabase → Redirect URLs : `https://preview.example.com/auth/callback`
+- [ ] Supabase → Redirect URLs : `https://example.com/auth/callback`
+- [ ] Supabase → Redirect URLs : `renoroute://auth/callback`
+- [ ] Google Cloud → Authorized redirect URI : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
+- [ ] Google Cloud → Authorized redirect URI : `http://127.0.0.1:54321/auth/v1/callback`
+- [ ] Google Cloud → Authorized JavaScript origin : `http://127.0.0.1:8081`
+- [ ] Google Cloud → Authorized JavaScript origin : `http://localhost:8081`
+- [ ] Google Cloud → Authorized JavaScript origin : `http://127.0.0.1:8091`
+- [ ] Google Cloud → Authorized JavaScript origin : `http://localhost:8091`
+- [ ] Google Cloud → Authorized JavaScript origin : `https://preview.example.com`
+- [ ] Google Cloud → Authorized JavaScript origin : `https://example.com`
+- [ ] Google iOS et Android : schéma `renoroute://auth/callback` (pas de secret dans l'app)
+- [ ] Meta → Valid OAuth Redirect URI : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
+- [ ] Meta → Valid OAuth Redirect URI : `http://127.0.0.1:54321/auth/v1/callback`
+- [ ] Meta → App Domain : `example.com`
+- [ ] Meta → App Domain : `preview.example.com`
+- [ ] Meta → Site URL : `https://example.com`
+- [ ] TikTok Login Kit → Redirect URI : `renoroute://auth/callback`
+- [ ] TikTok Login Kit → Redirect URI : `http://127.0.0.1:8081/auth/callback`
+- [ ] TikTok Login Kit → Redirect URI : `http://localhost:8081/auth/callback`
+- [ ] TikTok Login Kit → Redirect URI : `http://127.0.0.1:8091/auth/callback`
+- [ ] TikTok Login Kit → Redirect URI : `http://localhost:8091/auth/callback`
+- [ ] TikTok Login Kit → Redirect URI : `https://preview.example.com/auth/callback`
+- [ ] TikTok Login Kit → Redirect URI : `https://example.com/auth/callback`
+- [ ] Apple Services ID → Return URL : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
+- [ ] Apple Services ID → domaine : `example.com`
+- [ ] Stripe (mode test) → webhook : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/stripe-webhook` (`checkout.session.completed`, `charge.refunded`). Secret `STRIPE_WEBHOOK_SECRET` et clé test `STRIPE_SECRET_KEY` dans les secrets Supabase. Jamais de clé live.
+- [ ] RevenueCat → webhook : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/revenuecat-webhook`. Header `Authorization` = `REVENUECAT_WEBHOOK_AUTH`.
+- [ ] Déployer `send-email`, puis Supabase → Authentication → Hooks → Send Email → HTTPS : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/send-email`. Secret `SEND_EMAIL_HOOK_SECRET` (`v1,whsec_…`) dans les secrets Supabase. Ne pas activer ce hook en local.
+- [ ] Secrets SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SENDER`) dans les secrets Supabase. Sans eux le hook répond `smtp_unconfigured`. SPF/DKIM restent à faire (M1-04).
+- [ ] EAS et GitHub `github-pages` : `EXPO_PUBLIC_SUPABASE_URL` = `https://ujqqgsxpnwrqyqsosdnt.supabase.co`
+- [ ] EAS et GitHub `github-pages` : `EXPO_PUBLIC_SUPABASE_ANON_KEY` = clé anon / publishable du même projet
 
 **TODO(verify)** : TikTok peut refuser `http://` hors revue. Si c'est le cas, le web local reste sur l'OTP et les redirects https seulement.
-
-### Apple (Services ID, iOS ; pas de bouton Apple sur le web)
-
-- Return URL : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
-- Domaines : `example.com` (**TODO(verify)**)
-
-### Stripe (mode test, pas live)
-
-- Developers → API keys : `sk_test_…` dans les secrets Supabase, jamais dans git ni dans `EXPO_PUBLIC_*`.
-- Webhook endpoint ci-dessus. Ne pas coller de clé live.
-
-### Variables publiques (EAS + environnement GitHub `github-pages`)
-
-Les trois surfaces lisent les mêmes noms :
-
-- `EXPO_PUBLIC_SUPABASE_URL` = `https://ujqqgsxpnwrqyqsosdnt.supabase.co` (local : `http://127.0.0.1:54321`)
-- `EXPO_PUBLIC_SUPABASE_ANON_KEY` = clé anon / publishable du même projet
 
 ## 6. Ce que Brown envoie à l'agent (aucune création de compte par l'agent)
 

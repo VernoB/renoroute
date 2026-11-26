@@ -70,6 +70,8 @@ describe('OTP email templates', () => {
     assert.equal(/^SMTP_(HOST|PORT|USER|PASS|SENDER)=/m.test(env), false);
     assert.equal(secretProblem(env.split('Auth email SMTP')[1] ?? ''), undefined);
     assert.equal(/^\[auth\.email\.smtp\]/m.test(config), false);
+    assert.equal(/^\[auth\.hook\.send_email\]/m.test(config), false);
+    assert.match(config, /\[functions\.send-email\]\s+verify_jwt = false/);
     const template =
       /\[auth\.email\.template\.magic_link\][\s\S]*?content_path\s*=\s*"([^"]+)"/.exec(config);
     assert.equal(template?.[1], './supabase/templates/email/otp-en.html');
