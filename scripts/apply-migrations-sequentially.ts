@@ -154,6 +154,22 @@ export function applyMigrationsSequentially(repoRoot: string): string[] {
   if (rows !== '15') {
     throw new Error(`expected 15 benchmark rows, got ${rows}`);
   }
+  const heatPump = psql(PROOF_DB, [
+    '-tAc',
+    `select status || '|' || is_published::text
+     from public.rebate_programs
+     where slug = 'ca-national-heat-pump-rebate';`,
+  ]).trim();
+  if (heatPump !== 'announced|true') {
+    throw new Error(`national heat pump row missing after sequential apply: ${heatPump}`);
+  }
+  const loan = psql(PROOF_DB, [
+    '-tAc',
+    `select is_published::text from public.rebate_programs where slug = 'ca-greener-homes-loan';`,
+  ]).trim();
+  if (loan !== 'false') {
+    throw new Error(`greener homes loan must stay unpublished, got ${loan}`);
+  }
   return files;
 }
 

@@ -22,7 +22,7 @@ export type CoverageLevel = 'full' | 'federal_only';
 
 /**
  * Utility rows the product may describe. `published` is the same fact as
- * `energy_prices.is_published` for that utility. Nova Scotia Power is published in 0011.
+ * `energy_prices.is_published` for that utility. Nova Scotia Power is published in 0012.
  */
 export const UTILITY_COVERAGE = [
   { code: 'nb_power', province: 'NB', published: true },

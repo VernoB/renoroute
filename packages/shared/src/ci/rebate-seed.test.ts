@@ -60,6 +60,21 @@ test('rebates-review.md records Brown publish in French and English', () => {
   }
 });
 
+test('production reference migration copies the reviewed catalog and no dev users', () => {
+  const migration = readFileSync(
+    path.join(repoRoot, 'supabase/migrations/0013_reviewed_reference_data.sql'),
+    'utf8',
+  );
+  for (const slug of slugs) {
+    assert.match(migration, new RegExp(`'${slug}'`));
+  }
+  assert.match(migration, /on conflict \(slug\) do update/);
+  assert.match(migration, /early 2027/);
+  assert.match(migration, /where slug = 'ca-national-heat-pump-rebate'/);
+  assert.match(migration, /is_published = false/);
+  assert.doesNotMatch(migration, /auth\.users|demo home|insert into public\.profiles/i);
+});
+
 test('db.seed is enabled after Brown publish', () => {
   assert.match(config, /\[db\.seed\][\s\S]*enabled = true/);
   assert.match(config, /sql_paths = \["\.\/seed\.sql"\]/);

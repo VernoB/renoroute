@@ -77,7 +77,8 @@ insert into public.rebate_programs (
   'https://sjenergy.ca/products-and-services/heat-pump-rentals',
   '2026-10-23', null, null, true,
   'Official page is English only. Rental is not SJE-customers-only. Financing is for customers with a good payment history with SJE. Monthly rental rates are on sjenergy.ca/about/our-rates, not on the rental page. Published 2026-10-23 after Brown review.'
-);
+)
+on conflict (slug) do nothing;
 
 insert into public.rebate_rules (
   program_id, measure, amount_type, amount_min_cad, amount_max_cad,
@@ -251,4 +252,11 @@ join (
   slug, measure, amount_type, amount_min_cad, amount_max_cad,
   unit_label_fr, unit_label_en, conditions,
   eligibility_notes_fr, eligibility_notes_en, source_url, is_active
-) on p.slug = v.slug;
+) on p.slug = v.slug
+where not exists (
+  select 1
+  from public.rebate_rules existing
+  where existing.program_id = p.id
+    and existing.measure = v.measure
+    and existing.source_url = v.source_url
+);

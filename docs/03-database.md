@@ -38,7 +38,7 @@ erDiagram
 | `app_locale` | fr, en |
 | `home_type` | detached, semi_detached, row_house, mobile_home, cottage, duplex, other |
 | `heating_system` | electric_baseboard, electric_furnace, oil_furnace, oil_boiler, propane, natural_gas, wood_stove, pellet_stove, mini_split_heat_pump, central_heat_pump, geothermal, other, unknown |
-| `electric_utility` | nb_power, saint_john_energy, energie_edmundston, perth_andover, other, unknown, nova_scotia_power (`0010`, brouillon) |
+| `electric_utility` | nb_power, saint_john_energy, energie_edmundston, perth_andover, other, unknown, nova_scotia_power (`0011`, publié avec les tarifs dans `0012`) |
 | `income_band` | under_70k, from_70k_to_100k, from_100k_to_150k, over_150k, prefer_not_to_say |
 | `photo_category` | exterior, window, door, attic, basement, heating_equipment, water_heater, electrical_panel, energy_bill, room, other |
 | `assessment_status` | draft, submitted, processing, completed, failed |
@@ -130,7 +130,7 @@ Colonnes : id, email (unique insensible à la casse), town, heat (baseboard/oil/
 **RLS** : `anon`/`authenticated` peuvent **seulement insérer** (colonnes limitées, consentement requis) ; lecture/modification/suppression admin seulement. Un doublon de courriel renvoie 409 (traité comme succès par la landing, sans révéler l'existence de l'inscription).
 
 ### 4.15 `energy_prices` (éditable admin — `0003_energy_prices.sql`)
-Prix de l'énergie utilisés par `packages/shared/src/calc/`. Colonnes : id, fuel (`electricity`, `heating_oil`, `propane`, `wood_pellets`, `natural_gas`), unit, price_cad, effective_from, source_url, verified_at, is_published, province. Le seed insère une ligne par combustible avec `is_published=false`, `price_cad` NULL, `source_url` NULL et `unit` = `TODO(verify)`. Ce ne sont pas des tarifs du Nouveau-Brunswick. `0010` ajoute deux lignes électricité NS non publiées (18,324 et 19,067 cents/kWh, source NS Power, vérifiées le 2026-11-22).
+Prix de l'énergie utilisés par `packages/shared/src/calc/`. Colonnes : id, fuel (`electricity`, `heating_oil`, `propane`, `wood_pellets`, `natural_gas`), unit, price_cad, effective_from, source_url, verified_at, is_published, province. `0003` insère une ligne NB par combustible avec `is_published=false`, `price_cad` NULL, `source_url` NULL et `unit` = `TODO(verify)`. Ce ne sont pas des tarifs du Nouveau-Brunswick : aucun chiffre sourcé n'est publié. `0011` ajoute deux lignes électricité NS (18,324 et 19,067 cents/kWh, source NS Power, vérifiées le 2026-11-22). `0012` les publie.
 **RLS** : un utilisateur authentifié lit seulement les lignes publiées ; l'admin écrit ; `anon` n'a aucun droit ; `service_role` contourne la RLS. L'écran d'édition est noté sur M5-02.
 
 ### 4.16 `rebate_checklist_items` (éditable admin — `0005_rebate_checklist.sql`)
@@ -191,7 +191,11 @@ Le Programme national de remise pour les thermopompes reste `announced`. La rech
 
 ## 8.1 Nouvelle-Écosse (`0012_publish_ns.sql`, revue Brown 2026-11-24)
 
-Migration non appliquée à la production. Programmes ouverts publiés, programmes fermés et Eco Shift (`paused`) non publiés. Nova Scotia Power : 18,324 ¢/kWh (date d'effet non indiquée) et 19,067 ¢/kWh au 2027-01-01, source le tarif PDF, vérifié le 2026-11-22. Détail : `docs/coverage-expansion.md`.
+Le SQL a été appliqué à la production sous l'ancien nom de fichier `0011_publish_ns`. Programmes ouverts publiés, programmes fermés et Eco Shift (`paused`) non publiés. Nova Scotia Power : 18,324 ¢/kWh (date d'effet non indiquée) et 19,067 ¢/kWh au 2027-01-01, source le tarif PDF, vérifié le 2026-11-22. Détail : `docs/coverage-expansion.md`.
+
+## 8.2 Catalogue revu en production (`0013_reviewed_reference_data.sql`)
+
+`seed.sql` n'est pas exécuté en production. `0013` y copie les cinq programmes M5-04 (quatre publiés, prêt Greener Homes fermé non publié) et leurs règles, puis rejoue la mise à jour fédérale de `0012` sur `ca-national-heat-pump-rebate`. Les cinq lignes d'énergie NB sans prix ni `source_url` restent non publiées. Les fournisseurs NB sont les valeurs d'enum de `0001`, pas des lignes. Pas d'utilisateurs ni de maisons de démo.
 
 ## 9. Évolutions prévues
 - V2 : fonction `match_contractors(plan_id)` SECURITY DEFINER ; table `contractor_subscriptions` si nécessaire.

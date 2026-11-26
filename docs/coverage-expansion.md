@@ -1,6 +1,6 @@
 # Couverture Canada (M8-02)
 
-Audit du 2026-11-22. Le code NB déjà publié (programmes, benchmarks, seed M5-04) n'est pas réécrit. Brown a approuvé la recherche `docs/research/ns-rebates-research-2026-11-22.md` le 2026-11-24. La migration `0012_publish_ns.sql` publie les programmes néo-écossais ouverts et les deux tarifs Nova Scotia Power. Elle n'est pas appliquée au projet Supabase de production.
+Audit du 2026-11-22. Le code NB déjà publié (programmes, benchmarks, seed M5-04) n'est pas réécrit. Brown a approuvé la recherche `docs/research/ns-rebates-research-2026-11-22.md` le 2026-11-24. La migration `0012_publish_ns.sql` publie les programmes néo-écossais ouverts et les deux tarifs Nova Scotia Power. Ce SQL est déjà sur renoroute-prod, appliqué sous l'ancien nom `0011_publish_ns`.
 
 ## Où le Nouveau-Brunswick était figé
 
@@ -10,8 +10,8 @@ Audit du 2026-11-22. Le code NB déjà publié (programmes, benchmarks, seed M5-
 | `packages/shared/src/i18n` `onboarding.eyebrow` | Était « New Brunswick · Bilingual ». Maintenant « Canada · Bilingual » / « Canada · Bilingue ». |
 | `auth.notAffiliated` et `review.disclaimer` | Restent la phrase Énergie NB. L'accueil avant province utilise `legal.notAffiliatedNational`. Un plan NB garde Énergie NB ; un plan NS utilise Nova Scotia Power. |
 | `apps/landing/i18n.js` | Le sourcil et « trust.independent » sont nationaux. Les paragraphes qui citent les montants et règles Énergie NB restent, parce que ce sont des faits de programmes NB déjà vérifiés. |
-| `homes.province` | Défaut `NB`. L'ancien `check` ne couvrait que NB, NS, PE, NL, QC. Migration `0008` : les 13 codes. |
-| `profiles` | Pas de province. `0008` ajoute la colonne nullable. |
+| `homes.province` | Défaut `NB`. L'ancien `check` ne couvrait que NB, NS, PE, NL, QC. Migration `0009` : les 13 codes. |
+| `profiles` | Pas de province. `0009` ajoute la colonne nullable. |
 | `rebate_programs.jurisdiction` | Texte libre, souvent `NB`, `CA`, `NB-SJ`. |
 | `energy_prices` | Pas de province. Les lignes existantes deviennent `NB` par défaut et restent non publiées si elles l'étaient. |
 | `packages/shared/src/home/home-input.ts` | `HOME_PROVINCES` ne listait que l'Atlantique et le QC. |
@@ -68,5 +68,6 @@ Réconciliation, à lancer seulement après `supabase migration list`, et jamais
 
 1. `supabase migration repair --status reverted` sur chaque version horodatée de ces sept applications. Ça ne retire que la ligne d'historique.
 2. `supabase migration repair --status applied 0006 0007 0008 0009 0010 0011 0012` pour marquer les fichiers locaux comme déjà appliqués.
+3. Appliquer ensuite seulement `0013_reviewed_reference_data.sql` et `0014_function_search_path_and_execute.sql`. Ne pas relancer `0006` à `0012`.
 
 Ne pas toucher `0001` à `0005`. Si `version` contient plutôt les anciens préfixes (`0006`, `00061`, `0007`…`0011`), annuler `00061` et `0007` à `0011`, puis marquer `0007` à `0012` comme appliqués. `0006` reste s'il désigne déjà `0006_measure_code_values`. Un `0007` distant qui voulait dire `payments_provider` ne doit pas rester : le fichier local `0007` est maintenant le seed.

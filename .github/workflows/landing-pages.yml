@@ -26,6 +26,10 @@ jobs:
           mkdir -p _site
           cp -r index.html privacy.html terms.html tokens.css styles.css config.js i18n.js app.js motion.js favicon.svg assets .nojekyll _site/
           base64 -d og-image.png.b64 > _site/og-image.png
+          node --input-type=module -e "import { readFileSync, writeFileSync } from 'node:fs'; const url = process.env.SUPABASE_URL ?? ''; const key = process.env.SUPABASE_ANON_KEY ?? ''; if (!url && !key) process.exit(0); let text = readFileSync('_site/config.js', 'utf8'); if (url) text = text.replace(/supabaseUrl:\\s*''/, 'supabaseUrl: ' + JSON.stringify(url)); if (key) text = text.replace(/supabaseAnonKey:\\s*''/, 'supabaseAnonKey: ' + JSON.stringify(key)); writeFileSync('_site/config.js', text);"
+        env:
+          SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
         with:
           enablement: true

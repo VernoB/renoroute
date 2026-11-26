@@ -31,7 +31,7 @@ Anti-spam : champ piège (honeypot) + contraintes BD. Ajouter Turnstile/hCaptcha
 
 ## Activer Supabase pour le formulaire
 1. Créer le projet Supabase (région Canada si offerte), puis appliquer `0001_init.sql` et `0002_waitlist.sql` (`supabase db push` ou éditeur SQL).
-2. Copier l'URL du projet + la clé anon/publishable dans `config.js`, `node tools/render.mjs`, puis commit/push.
+2. Ne pas commiter la clé. Pour GitHub Pages, poser `EXPO_PUBLIC_SUPABASE_URL` et `EXPO_PUBLIC_SUPABASE_ANON_KEY` dans l'environnement `github-pages` (Settings → Environments). Le workflow les écrit dans `_site/config.js` au déploiement. En local, les mêmes champs de `config.js` restent vides dans git.
 3. Faire une inscription test, vérifier la ligne dans Table Editor → `waitlist`.
 
 ## Accessibilité

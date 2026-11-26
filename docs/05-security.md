@@ -57,7 +57,7 @@ Les corps FR et EN sont dans `supabase/templates/email/otp-fr.html` et `otp-en.h
 ## 4. Row Level Security
 - RLS sur 100 % des tables (`0001_init.sql`). Policies testées par pgTAP (`03-database.md` §7).
 - Utiliser `(select auth.uid())` dans les policies (performance).
-- Fonctions `SECURITY DEFINER` : `set search_path = public`, `revoke all … from public`, exposées au strict minimum.
+- Fonctions `SECURITY DEFINER` : `set search_path = public`, `revoke all … from public`, exposées au strict minimum. `0014` fixe `search_path` sur `set_updated_at`. `audit_reference_change` et `handle_new_user` ne sont pas des RPC : `EXECUTE` est retiré à `anon` et `authenticated`. `is_admin` reste exécutable par ces deux rôles, parce que les policies l'appellent ; l'app ne l'appelle pas via `rpc`.
 - Lint CI : `supabase db lint` + vérification qu'aucune table de `public` n'a RLS désactivé (requête sur `pg_class.relrowsecurity`).
 - Activer les **Security Advisor / Performance Advisor** du dashboard Supabase avant chaque release (à vérifier disponibilité).
 
