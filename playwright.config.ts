@@ -59,7 +59,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /web-parity/,
+      testIgnore: /web-parity|landing-smoke/,
       use: { ...devices['Desktop Chrome'] },
     },
     {

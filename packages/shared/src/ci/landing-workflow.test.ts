@@ -22,9 +22,34 @@ describe('landing pages workflow', () => {
     assert.match(config, /supabaseAnonKey: ''/);
     assert.match(workflow, /apps\/landing\/\*\*/);
     assert.match(workflow, /working-directory:\s*apps\/landing/);
+    assert.match(workflow, /workflow_dispatch/);
+    assert.match(workflow, /pages: write/);
+    assert.match(workflow, /id-token: write/);
+    assert.match(workflow, /name: github-pages/);
+    assert.match(workflow, /cancel-in-progress:\s*false/);
+    assert.match(workflow, /needs:\s*build/);
+    assert.match(workflow, /upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9/);
+    assert.match(workflow, /deploy-pages@368f82528645a54fb793d4d04e342629a3f51346/);
+    assert.match(workflow, /exit 1/);
+    assert.doesNotMatch(workflow, /if \(!url && !key\) process\.exit\(0\)/);
+    assert.match(config, /https:\/\/vernob\.github\.io\/renoroute\//);
+    assert.doesNotMatch(config, /renoroute-landing/);
     assert.equal(
       existsSync(path.join(repoRoot, 'apps/landing/.github/workflows/pages.yml')),
       false,
     );
+  });
+
+  it('landing copy names New Brunswick and Nova Scotia and drops the provisional name', () => {
+    const i18n = readFileSync(path.join(repoRoot, 'apps/landing/i18n.js'), 'utf8');
+    const index = readFileSync(path.join(repoRoot, 'apps/landing/index.html'), 'utf8');
+    assert.match(i18n, /Nouvelle-Écosse/);
+    assert.match(i18n, /Nova Scotia/);
+    assert.doesNotMatch(i18n, /nom provisoire/);
+    assert.doesNotMatch(i18n, /working name/);
+    assert.doesNotMatch(i18n, /RénoRoute/);
+    assert.doesNotMatch(index, /renoroute-landing/);
+    assert.doesNotMatch(index, /nom provisoire/);
+    assert.match(index, /https:\/\/vernob\.github\.io\/renoroute\//);
   });
 });

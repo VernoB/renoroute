@@ -9,7 +9,7 @@ Audit du 2026-11-22. Le code NB déjà publié (programmes, benchmarks, seed M5-
 | `apps/mobile/src/lib/auth/area-gate.tsx` | Garde de route `(auth)` / `(app)` / `(admin)`. Aucun filtre géographique. Le sélecteur de province est sur S05 (`profile`). |
 | `packages/shared/src/i18n` `onboarding.eyebrow` | Était « New Brunswick · Bilingual ». Maintenant « Canada · Bilingual » / « Canada · Bilingue ». |
 | `auth.notAffiliated` et `review.disclaimer` | Restent la phrase Énergie NB. L'accueil avant province utilise `legal.notAffiliatedNational`. Un plan NB garde Énergie NB ; un plan NS utilise Nova Scotia Power. |
-| `apps/landing/i18n.js` | Le sourcil et « trust.independent » sont nationaux. Les paragraphes qui citent les montants et règles Énergie NB restent, parce que ce sont des faits de programmes NB déjà vérifiés. |
+| `apps/landing/i18n.js` | Le sourcil, le pied de page et la ligne du fondateur couvrent le Nouveau-Brunswick et la Nouvelle-Écosse, puis le reste du Canada. Les montants chiffrés de la page restent ceux des programmes NB déjà publiés. Aucun montant néo-écossais n'est ajouté sur la landing. |
 | `homes.province` | Défaut `NB`. L'ancien `check` ne couvrait que NB, NS, PE, NL, QC. Migration `0009` : les 13 codes. |
 | `profiles` | Pas de province. `0009` ajoute la colonne nullable. |
 | `rebate_programs.jurisdiction` | Texte libre, souvent `NB`, `CA`, `NB-SJ`. |

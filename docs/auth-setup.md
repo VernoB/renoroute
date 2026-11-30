@@ -79,6 +79,7 @@ Remplacer `https://preview.example.com` et `https://example.com` quand les domai
 - [ ] Supabase → Redirect URLs : `https://preview.example.com/auth/callback`
 - [ ] Supabase → Redirect URLs : `https://example.com/auth/callback`
 - [ ] Supabase → Redirect URLs : `renoroute://auth/callback`
+- [ ] Plus tard, app web sur Pages (pas encore publiée, voir `docs/web-pages-hosting.md`) : Supabase → Redirect URLs : `https://vernob.github.io/renoroute/app/auth/callback`. Ne pas ajouter `https://vernob.github.io/auth/callback`.
 - [ ] Google Cloud → Authorized redirect URI : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
 - [ ] Google Cloud → Authorized redirect URI : `http://127.0.0.1:54321/auth/v1/callback`
 - [ ] Google Cloud → Authorized JavaScript origin : `http://127.0.0.1:8081`

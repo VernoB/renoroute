@@ -7,11 +7,11 @@
  */
 window.RR_CONFIG = {
   brand: {
-    name: 'RenoRoute',              // working name — mirror of BRAND.name
+    name: 'RenoRoute',              // mirror of BRAND.name — same spelling in FR and EN
     nameParts: ['Reno', 'Route'],   // logo wordmark split (second part in primary colour)
     legalEntity: 'Phaneroo Ventures',  // TODO(verify) — kept from the original landing page
   },
-  siteUrl: 'https://vernob.github.io/renoroute-landing/', // update when a custom domain is set
+  siteUrl: 'https://vernob.github.io/renoroute/', // project site; the workflow rewrites this from GITHUB_REPOSITORY at deploy time
   contactEmail: 'hello@example.com', // TODO: replace with a real mailbox before running ads
 
   // Price test: ?p=49 or ?p=99 (anything else -> defaultPrice)

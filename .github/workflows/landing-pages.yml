@@ -1,40 +1,91 @@
 name: Deploy landing to GitHub Pages
+
+# Diagnosis (runs of 25 Nov 2026, including 45722579457):
+# upload-pages-artifact v3.0.1 and deploy-pages v4.0.5 were the 2024 pair, and the
+# artifact name was already "github-pages". permissions (pages: write, id-token: write)
+# and environment github-pages were already set. The deploy step still listed zero
+# artifacts a few hundred milliseconds after a successful upload when both steps
+# shared one job (actions/deploy-pages#451). cancel-in-progress: true could also
+# drop a production deploy that had already uploaded. Re-running that failed job
+# uploads a second artifact of the same name and then fails with "multiple artifacts".
+# Fix: matched v5 actions, upload in `build`, deploy in a later job, and do not
+# cancel an in-progress Pages deploy. workflow_dispatch ignores the path filter.
+
 on:
   push:
     branches: [main]
     paths:
       - 'apps/landing/**'
+      - '.github/workflows/landing-pages.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
+
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build static site folder
+        working-directory: apps/landing
+        env:
+          SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY must both be set on the github-pages environment. They are the same public values as the app. Refusing to publish a landing page with an empty form endpoint."
+            exit 1
+          fi
+          mkdir -p _site
+          cp -r index.html privacy.html terms.html tokens.css styles.css config.js i18n.js app.js motion.js favicon.svg assets .nojekyll _site/
+          base64 -d og-image.png.b64 > _site/og-image.png
+          node --input-type=module <<'EOF'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const url = process.env.SUPABASE_URL ?? '';
+          const key = process.env.SUPABASE_ANON_KEY ?? '';
+          if (!url || !key) {
+            console.error('EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY are empty.');
+            process.exit(1);
+          }
+          const owner = String(process.env.GITHUB_REPOSITORY_OWNER ?? 'vernob').toLowerCase();
+          const repoName = String(process.env.GITHUB_REPOSITORY ?? `${owner}/renoroute`).split('/')[1] ?? 'renoroute';
+          const siteUrl = `https://${owner}.github.io/${repoName.toLowerCase()}/`;
+          let text = readFileSync('_site/config.js', 'utf8');
+          text = text.replace(/supabaseUrl:\s*''/, 'supabaseUrl: ' + JSON.stringify(url));
+          text = text.replace(/supabaseAnonKey:\s*''/, 'supabaseAnonKey: ' + JSON.stringify(key));
+          text = text.replace(/siteUrl:\s*'[^']*'/, 'siteUrl: ' + JSON.stringify(siteUrl));
+          if (!text.includes(JSON.stringify(url)) || !text.includes(JSON.stringify(key))) {
+            console.error('Failed to write the Supabase URL or anon key into _site/config.js.');
+            process.exit(1);
+          }
+          writeFileSync('_site/config.js', text);
+          const htmlPath = '_site/index.html';
+          let html = readFileSync(htmlPath, 'utf8');
+          html = html.replaceAll('https://vernob.github.io/renoroute-landing/', siteUrl);
+          html = html.replaceAll('https://vernob.github.io/renoroute/', siteUrl);
+          writeFileSync(htmlPath, html);
+          EOF
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: apps/landing/_site
   deploy:
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Build static site folder
-        working-directory: apps/landing
-        run: |
-          mkdir -p _site
-          cp -r index.html privacy.html terms.html tokens.css styles.css config.js i18n.js app.js motion.js favicon.svg assets .nojekyll _site/
-          base64 -d og-image.png.b64 > _site/og-image.png
-          node --input-type=module -e "import { readFileSync, writeFileSync } from 'node:fs'; const url = process.env.SUPABASE_URL ?? ''; const key = process.env.SUPABASE_ANON_KEY ?? ''; if (!url && !key) process.exit(0); let text = readFileSync('_site/config.js', 'utf8'); if (url) text = text.replace(/supabaseUrl:\\s*''/, 'supabaseUrl: ' + JSON.stringify(url)); if (key) text = text.replace(/supabaseAnonKey:\\s*''/, 'supabaseAnonKey: ' + JSON.stringify(key)); writeFileSync('_site/config.js', text);"
-        env:
-          SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
-        with:
-          path: apps/landing/_site
       - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
