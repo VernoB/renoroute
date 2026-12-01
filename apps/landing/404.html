@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RenoRoute</title>
+<script>
+(function () {
+  var prefix = '/renoroute/app';
+  var path = location.pathname.replace(/\/+$/, '') || '/';
+  var inApp = path === prefix || path.indexOf(prefix + '/') === 0;
+  if (!inApp) return;
+  fetch(prefix + '/index.html', { credentials: 'same-origin' }).then(function (response) {
+    if (!response.ok) throw new Error('missing app shell');
+    return response.text();
+  }).then(function (html) {
+    document.open();
+    document.write(html);
+    document.close();
+  }).catch(function () {
+    location.replace(prefix + '/');
+  });
+})();
+</script>
+</head>
+<body>
+<p>Page introuvable. <a href="/renoroute/">Retour à l'accueil</a></p>
+<p>Page not found. <a href="/renoroute/">Back to the home page</a></p>
+</body>
+</html>

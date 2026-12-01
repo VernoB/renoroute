@@ -22,7 +22,9 @@ service-account*.json
 .expo/
 .expo-shared/
 dist/
+dist-web/
 web-build/
+apps/landing/_site/
 apps/mobile/ios/
 apps/mobile/android/
 *.jks

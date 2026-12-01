@@ -86,6 +86,9 @@ describe('PaywallScreen', () => {
     expect(view.getByText('store-price')).toBeTruthy();
     expect(view.getByText(copy.fr.storePrice)).toBeTruthy();
     expect(view.getByText(copy.fr.storeNote)).toBeTruthy();
+    expect(view.queryByText(copy.fr.payWeb)).toBeNull();
+    expect(view.queryByText(copy.en.payWeb)).toBeNull();
+    expect(view.queryByText(/stripe/i)).toBeNull();
     expect(view.queryByText(copy.fr.taxes)).toBeNull();
     expect(view.queryByText(copy.fr.refund)).toBeNull();
     fireEvent.press(view.getByTestId('paywall-renoroute_plan_premium'));
@@ -99,5 +102,8 @@ describe('PaywallScreen', () => {
     expect(view.getByText(copy.en.plan49)).toBeTruthy();
     expect(view.getByRole('button', { name: copy.en.payIap })).toBeTruthy();
     expect(view.getByText(copy.en.storeNote)).toBeTruthy();
+    expect(view.queryByText(copy.en.payWeb)).toBeNull();
+    expect(view.queryByText(copy.fr.payWeb)).toBeNull();
+    expect(view.queryByText(/stripe/i)).toBeNull();
   });
 });

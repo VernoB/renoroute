@@ -32,6 +32,15 @@ describe('landing pages workflow', () => {
     assert.match(workflow, /deploy-pages@368f82528645a54fb793d4d04e342629a3f51346/);
     assert.match(workflow, /exit 1/);
     assert.doesNotMatch(workflow, /if \(!url && !key\) process\.exit\(0\)/);
+    assert.match(workflow, /apps\/mobile\/\*\*/);
+    assert.match(workflow, /expo export --platform web --output-dir dist-web/);
+    assert.match(workflow, /EXPO_WEB_BASE_URL: \/renoroute\/app/);
+    assert.match(workflow, /EXPO_NO_DOTENV: '1'/);
+    assert.match(workflow, /EXPO_PUBLIC_APP_ENV: production/);
+    assert.match(workflow, /EXPO_PUBLIC_E2E: '0'/);
+    assert.match(workflow, /apps\/landing\/_site\/app/);
+    assert.match(workflow, /404\.html/);
+    assert.doesNotMatch(workflow, /EXPO_PUBLIC_REVENUECAT/);
     assert.match(config, /https:\/\/vernob\.github\.io\/renoroute\//);
     assert.doesNotMatch(config, /renoroute-landing/);
     assert.equal(

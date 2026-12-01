@@ -1,21 +1,26 @@
 name: Deploy landing to GitHub Pages
 
-# Diagnosis (runs of 25 Nov 2026, including 45722579457):
-# upload-pages-artifact v3.0.1 and deploy-pages v4.0.5 were the 2024 pair, and the
-# artifact name was already "github-pages". permissions (pages: write, id-token: write)
-# and environment github-pages were already set. The deploy step still listed zero
-# artifacts a few hundred milliseconds after a successful upload when both steps
-# shared one job (actions/deploy-pages#451). cancel-in-progress: true could also
-# drop a production deploy that had already uploaded. Re-running that failed job
+# Diagnosis (run 45722579457, 25 Nov 2026):
+# upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa (v3) succeeded,
+# then deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e in the same job
+# reported: No artifacts named "github-pages" were found. The artifact API had
+# not registered the upload yet (actions/deploy-pages#451). Re-running that job
 # uploads a second artifact of the same name and then fails with "multiple artifacts".
+# cancel-in-progress: true could also drop a production deploy that had already uploaded.
 # Fix: matched v5 actions, upload in `build`, deploy in a later job, and do not
 # cancel an in-progress Pages deploy. workflow_dispatch ignores the path filter.
+# One artifact holds the landing at the site root and the Expo web export under /app.
 
 on:
   push:
     branches: [main]
     paths:
       - 'apps/landing/**'
+      - 'apps/mobile/**'
+      - 'packages/shared/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/landing-pages.yml'
   workflow_dispatch:
 
@@ -35,6 +40,15 @@ jobs:
       name: github-pages
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 10.18.3
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.18.0
+          cache: pnpm
+      - name: Install
+        run: corepack pnpm install --frozen-lockfile
       - name: Build static site folder
         working-directory: apps/landing
         env:
@@ -46,7 +60,7 @@ jobs:
             exit 1
           fi
           mkdir -p _site
-          cp -r index.html privacy.html terms.html tokens.css styles.css config.js i18n.js app.js motion.js favicon.svg assets .nojekyll _site/
+          cp -r index.html privacy.html terms.html tokens.css styles.css config.js i18n.js app.js motion.js favicon.svg assets .nojekyll 404.html _site/
           base64 -d og-image.png.b64 > _site/og-image.png
           node --input-type=module <<'EOF'
           import { readFileSync, writeFileSync } from 'node:fs';
@@ -74,6 +88,40 @@ jobs:
           html = html.replaceAll('https://vernob.github.io/renoroute/', siteUrl);
           writeFileSync(htmlPath, html);
           EOF
+      - name: Export Expo web
+        env:
+          CI: '1'
+          EXPO_NO_DOTENV: '1'
+          EXPO_NO_TELEMETRY: '1'
+          EXPO_WEB_BASE_URL: /renoroute/app
+          EXPO_PUBLIC_APP_ENV: production
+          EXPO_PUBLIC_E2E: '0'
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+          EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
+          EXPO_PUBLIC_POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
+          EXPO_PUBLIC_DEFAULT_LOCALE: ${{ vars.EXPO_PUBLIC_DEFAULT_LOCALE }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+          EXPO_PUBLIC_FACEBOOK_APP_ID: ${{ vars.EXPO_PUBLIC_FACEBOOK_APP_ID }}
+          EXPO_PUBLIC_TIKTOK_CLIENT_KEY: ${{ vars.EXPO_PUBLIC_TIKTOK_CLIENT_KEY }}
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+        run: |
+          if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::error::EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY must both be set on the github-pages environment."
+            exit 1
+          fi
+          corepack pnpm --filter @renoroute/mobile exec expo export --platform web --output-dir dist-web
+          node --experimental-strip-types scripts/prepare-web-export.ts
+          rm -rf apps/landing/_site/app
+          mkdir -p apps/landing/_site/app
+          cp -a apps/mobile/dist-web/. apps/landing/_site/app/
+          test -f apps/landing/_site/index.html
+          test -f apps/landing/_site/404.html
+          test -f apps/landing/_site/.nojekyll
+          test -f apps/landing/_site/app/index.html
+          test -f apps/landing/_site/app/404.html
+          grep -q '/renoroute/app/' apps/landing/_site/app/index.html
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
         with:
           enablement: true

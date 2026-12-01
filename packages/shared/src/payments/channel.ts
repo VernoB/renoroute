@@ -1,4 +1,4 @@
-import { isAllowedWebOrigin } from '../auth/redirects.ts';
+import { isAllowedWebOrigin, webAppBasePath } from '../auth/redirects.ts';
 
 export type StripeKeyMode = 'missing' | 'test' | 'refused';
 
@@ -32,9 +32,10 @@ export function webCheckoutUrls(
     return null;
   }
   const id = encodeURIComponent(planId);
+  const prefix = webAppBasePath(base);
   return {
-    successUrl: `${base}/plan/payment-result?status=success&planId=${id}&session_id={CHECKOUT_SESSION_ID}`,
-    cancelUrl: `${base}/plan/payment-result?status=cancel&planId=${id}`,
+    successUrl: `${base}${prefix}/plan/payment-result?status=success&planId=${id}&session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${base}${prefix}/plan/payment-result?status=cancel&planId=${id}`,
   };
 }
 

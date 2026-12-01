@@ -165,6 +165,7 @@ additional_redirect_urls = [
   "http://localhost:8081/auth/callback",
   "http://127.0.0.1:8091/auth/callback",
   "http://localhost:8091/auth/callback",
+  "https://vernob.github.io/renoroute/app/auth/callback",
   "https://preview.example.com/auth/callback",
   "https://example.com/auth/callback",
   "renoroute://auth/callback",

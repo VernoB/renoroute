@@ -189,6 +189,38 @@ Deno.test('rejects a live Stripe key and an unknown return origin', async () => 
   if (!recorded[0]?.includes('{CHECKOUT_SESSION_ID}')) {
     throw new Error('stripe session placeholder missing');
   }
+  const pages: string[] = [];
+  const hosted = await createCheckoutSession(
+    {
+      planId: 'plan-1',
+      productCode: 'renoroute_plan_standard',
+      returnOrigin: 'https://vernob.github.io',
+    },
+    ownerId,
+    store(),
+    {
+      async createSession(input) {
+        pages.push(input.successUrl, input.cancelUrl);
+        return { id: 'cs_test_pages', url: 'https://checkout.stripe.test/pages' };
+      },
+    },
+    env,
+  );
+  if (hosted.ok !== true) {
+    throw new Error(`pages origin was refused: ${JSON.stringify(hosted)}`);
+  }
+  if (
+    pages[0] !==
+    'https://vernob.github.io/renoroute/app/plan/payment-result?status=success&planId=plan-1&session_id={CHECKOUT_SESSION_ID}'
+  ) {
+    throw new Error(`pages success url was ${pages[0] ?? ''}`);
+  }
+  if (
+    pages[1] !==
+    'https://vernob.github.io/renoroute/app/plan/payment-result?status=cancel&planId=plan-1'
+  ) {
+    throw new Error(`pages cancel url was ${pages[1] ?? ''}`);
+  }
 });
 
 Deno.test('the Stripe line item uses the locale title and the server amount', async () => {

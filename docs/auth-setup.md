@@ -49,12 +49,13 @@ Un seul projet pour l'app mobile, Expo web et la liste d'attente du site. URL pu
 
 1. Authentication → Providers : activer Email (OTP), Google, Facebook, Apple.
 2. Authentication → URL Configuration :
-   - Site URL (production, **TODO(verify)** tant que le domaine n'est pas acheté) : `https://example.com`
+   - Site URL : `https://vernob.github.io/renoroute/app` (l'app web sur GitHub Pages). `https://example.com` reste un placeholder **TODO(verify)** jusqu'à un domaine acheté ; ne pas l'utiliser comme Site URL.
    - Redirect URLs, une ligne chacune :
      - `http://127.0.0.1:8081/auth/callback`
      - `http://localhost:8081/auth/callback`
      - `http://127.0.0.1:8091/auth/callback`
      - `http://localhost:8091/auth/callback`
+     - `https://vernob.github.io/renoroute/app/auth/callback`
      - `https://preview.example.com/auth/callback`
      - `https://example.com/auth/callback`
      - `renoroute://auth/callback`
@@ -71,15 +72,16 @@ Le callback des fournisseurs Google, Facebook et Apple est `{SUPABASE_URL}/auth/
 
 Remplacer `https://preview.example.com` et `https://example.com` quand les domaines existent (**TODO(verify)**). Ne pas créer les comptes à la place de Brown. Ne pas lancer `supabase config push`.
 
-- [ ] Supabase → Authentication → URL Configuration → Site URL : `https://example.com`
+- [ ] Supabase → Authentication → URL Configuration → Site URL : `https://vernob.github.io/renoroute/app`
 - [ ] Supabase → Redirect URLs : `http://127.0.0.1:8081/auth/callback`
 - [ ] Supabase → Redirect URLs : `http://localhost:8081/auth/callback`
 - [ ] Supabase → Redirect URLs : `http://127.0.0.1:8091/auth/callback`
 - [ ] Supabase → Redirect URLs : `http://localhost:8091/auth/callback`
+- [ ] Supabase → Redirect URLs : `https://vernob.github.io/renoroute/app/auth/callback`
 - [ ] Supabase → Redirect URLs : `https://preview.example.com/auth/callback`
 - [ ] Supabase → Redirect URLs : `https://example.com/auth/callback`
 - [ ] Supabase → Redirect URLs : `renoroute://auth/callback`
-- [ ] Plus tard, app web sur Pages (pas encore publiée, voir `docs/web-pages-hosting.md`) : Supabase → Redirect URLs : `https://vernob.github.io/renoroute/app/auth/callback`. Ne pas ajouter `https://vernob.github.io/auth/callback`.
+- [ ] Ne pas ajouter `https://vernob.github.io/auth/callback` ni un joker sur `https://vernob.github.io`.
 - [ ] Google Cloud → Authorized redirect URI : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
 - [ ] Google Cloud → Authorized redirect URI : `http://127.0.0.1:54321/auth/v1/callback`
 - [ ] Google Cloud → Authorized JavaScript origin : `http://127.0.0.1:8081`
@@ -88,6 +90,7 @@ Remplacer `https://preview.example.com` et `https://example.com` quand les domai
 - [ ] Google Cloud → Authorized JavaScript origin : `http://localhost:8091`
 - [ ] Google Cloud → Authorized JavaScript origin : `https://preview.example.com`
 - [ ] Google Cloud → Authorized JavaScript origin : `https://example.com`
+- [ ] Google Cloud → Authorized JavaScript origin : `https://vernob.github.io`
 - [ ] Google iOS et Android : schéma `renoroute://auth/callback` (pas de secret dans l'app)
 - [ ] Meta → Valid OAuth Redirect URI : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
 - [ ] Meta → Valid OAuth Redirect URI : `http://127.0.0.1:54321/auth/v1/callback`
@@ -101,6 +104,7 @@ Remplacer `https://preview.example.com` et `https://example.com` quand les domai
 - [ ] TikTok Login Kit → Redirect URI : `http://localhost:8091/auth/callback`
 - [ ] TikTok Login Kit → Redirect URI : `https://preview.example.com/auth/callback`
 - [ ] TikTok Login Kit → Redirect URI : `https://example.com/auth/callback`
+- [ ] TikTok Login Kit → Redirect URI : `https://vernob.github.io/renoroute/app/auth/callback`
 - [ ] Apple Services ID → Return URL : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
 - [ ] Apple Services ID → domaine : `example.com`
 - [ ] Stripe (mode test) → le webhook existant : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/stripe-webhook`. Événements : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Secret `STRIPE_WEBHOOK_SECRET` et clé test `STRIPE_SECRET_KEY` dans les secrets Supabase. Jamais de clé live. Pas de second endpoint.

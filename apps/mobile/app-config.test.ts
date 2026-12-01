@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { BRAND } from '@renoroute/shared/config/brand';
 
-import config, { buildExpoConfig, EAS_PROJECT_ID } from './app.config.ts';
+import config, { buildExpoConfig, EAS_PROJECT_ID, normalizeWebBaseUrl } from './app.config.ts';
 import { colors } from './src/theme/tokens.ts';
 
 test('Expo config reads product identifiers from BRAND', () => {
@@ -13,6 +13,14 @@ test('Expo config reads product identifiers from BRAND', () => {
   assert.equal(config.ios?.infoPlist?.CFBundleName, 'RenoRoute');
   assert.equal(config.web?.name, 'RenoRoute');
   assert.equal(config.web?.shortName, 'RenoRoute');
+  assert.equal(config.web?.output, 'static');
+  assert.equal(buildExpoConfig({}).experiments?.baseUrl, undefined);
+  assert.equal(normalizeWebBaseUrl(undefined), undefined);
+  assert.equal(normalizeWebBaseUrl(' /renoroute/app/ '), '/renoroute/app');
+  assert.equal(
+    buildExpoConfig({ webBaseUrl: 'renoroute/app' }).experiments?.baseUrl,
+    '/renoroute/app',
+  );
   assert.equal(JSON.stringify(config).includes('RénoRoute'), false);
   assert.equal(config.slug, BRAND.slug);
   assert.equal(config.scheme, BRAND.scheme);

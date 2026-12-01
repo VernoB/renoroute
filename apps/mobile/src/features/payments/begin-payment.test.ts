@@ -1,30 +1,60 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { beginPayment } from './begin-payment.ts';
 
 const planId = 'plan-1';
 
 test('a store platform never asks for a web checkout', async () => {
-  let checkedOut = false;
-  const result = await beginPayment({
-    platform: 'ios',
-    planId,
-    productCode: 'renoroute_plan_standard',
-    returnOrigin: 'https://example.com',
-    async purchase() {
-      return { ok: true };
-    },
-    async requestCheckout() {
-      checkedOut = true;
-      return { ok: true, url: 'https://checkout.stripe.com/c/pay/cs_test_x' };
-    },
-    openCheckout() {
-      checkedOut = true;
-    },
-  });
-  assert.equal(result, 'started');
-  assert.equal(checkedOut, false);
+  for (const platform of ['ios', 'android']) {
+    let checkedOut = false;
+    const result = await beginPayment({
+      platform,
+      planId,
+      productCode: 'renoroute_plan_standard',
+      returnOrigin: 'https://example.com',
+      async purchase() {
+        return { ok: true };
+      },
+      async requestCheckout() {
+        checkedOut = true;
+        return { ok: true, url: 'https://checkout.stripe.com/c/pay/cs_test_x' };
+      },
+      openCheckout() {
+        checkedOut = true;
+      },
+    });
+    assert.equal(result, 'started');
+    assert.equal(checkedOut, false);
+  }
+});
+
+test('store copy never mentions Stripe or a website checkout', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../');
+  const storeKeys = [
+    'payIap',
+    'storePricePending',
+    'storeBillingNote',
+    'restore',
+    'sandboxOnly',
+    'customerCenterUnavailable',
+  ] as const;
+  for (const file of ['en.json', 'fr.json']) {
+    const payments = JSON.parse(
+      readFileSync(path.join(root, 'packages/shared/src/i18n', file), 'utf8'),
+    ).payments as Record<string, string>;
+    for (const key of storeKeys) {
+      assert.equal(typeof payments[key], 'string', `${file} ${key}`);
+      assert.doesNotMatch(
+        payments[key] ?? '',
+        /stripe|checkout\.stripe|https?:\/\//i,
+        `${file} ${key}`,
+      );
+    }
+  }
 });
 
 test('web opens a test checkout and refuses a live session URL', async () => {

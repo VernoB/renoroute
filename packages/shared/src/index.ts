@@ -253,8 +253,11 @@ export {
   isAllowedWebOrigin,
   LOCAL_SUPABASE_AUTH_CALLBACK,
   NATIVE_AUTH_CALLBACK,
+  PAGES_APP_BASE_PATH,
+  PAGES_WEB_ORIGIN,
   redirectForPlatform,
   SUPABASE_PROJECT_REF,
+  webAppBasePath,
 } from './auth/redirects.ts';
 export {
   parsePaymentEvent,

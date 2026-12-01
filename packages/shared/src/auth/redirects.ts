@@ -22,6 +22,15 @@ export const LOCAL_WEB_ORIGINS = [
 ] as const;
 
 /**
+ * GitHub Pages project site. `window.location.origin` is this host.
+ * The app is not at the host root. See `PAGES_APP_BASE_PATH`.
+ */
+export const PAGES_WEB_ORIGIN = 'https://vernob.github.io';
+
+/** Path of the static Expo export on `PAGES_WEB_ORIGIN`. Not a prefix for every repo on that host. */
+export const PAGES_APP_BASE_PATH = '/renoroute/app';
+
+/**
  * TODO(verify): no preview host is bought. `example.com` is reserved (RFC 2606).
  * Brown replaces this string when the preview web app has a stable origin.
  */
@@ -31,11 +40,20 @@ export const PREVIEW_WEB_ORIGIN = 'https://preview.example.com';
 export const PRODUCTION_WEB_ORIGIN = BRAND.websiteUrl;
 
 export function webOrigins(): readonly string[] {
-  return [...LOCAL_WEB_ORIGINS, PREVIEW_WEB_ORIGIN, PRODUCTION_WEB_ORIGIN];
+  return [...LOCAL_WEB_ORIGINS, PAGES_WEB_ORIGIN, PREVIEW_WEB_ORIGIN, PRODUCTION_WEB_ORIGIN];
+}
+
+/** Extra path on hosts where the app is not served at `/`. Empty for localhost and the placeholder domains. */
+export function webAppBasePath(origin: string): string {
+  const normalized = origin.trim().replace(/\/$/, '');
+  return normalized === PAGES_WEB_ORIGIN ? PAGES_APP_BASE_PATH : '';
 }
 
 export function authRedirectUrls(): readonly string[] {
-  return [...webOrigins().map((origin) => `${origin}/auth/callback`), NATIVE_AUTH_CALLBACK];
+  return [
+    ...webOrigins().map((origin) => `${origin}${webAppBasePath(origin)}/auth/callback`),
+    NATIVE_AUTH_CALLBACK,
+  ];
 }
 
 export function isAllowedWebOrigin(origin: string): boolean {
@@ -57,10 +75,11 @@ export function isAllowedAuthRedirect(value: string): boolean {
   if (url.username || url.password || url.search || url.hash) {
     return false;
   }
-  if (url.pathname !== '/auth/callback') {
+  const origin = `${url.protocol}//${url.host}`;
+  if (!isAllowedWebOrigin(origin)) {
     return false;
   }
-  return isAllowedWebOrigin(`${url.protocol}//${url.host}`);
+  return url.pathname === `${webAppBasePath(origin)}/auth/callback`;
 }
 
 export function redirectForPlatform(platform: string, origin?: string | null): string | null {
@@ -70,5 +89,6 @@ export function redirectForPlatform(platform: string, origin?: string | null): s
   if (!origin || !isAllowedWebOrigin(origin)) {
     return null;
   }
-  return `${origin.trim().replace(/\/$/, '')}/auth/callback`;
+  const base = origin.trim().replace(/\/$/, '');
+  return `${base}${webAppBasePath(base)}/auth/callback`;
 }

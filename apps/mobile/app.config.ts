@@ -10,7 +10,20 @@ export const EAS_PROJECT_ID = 'f37f3a15-00e6-44a8-9cdd-ae7fe87abd93';
 type PublicEnv = {
   SENTRY_ORG?: string;
   SENTRY_PROJECT?: string;
+  /** Set only for `expo export --platform web`. Empty during `expo start` so local web stays at `/`. */
+  webBaseUrl?: string;
 };
+
+/** `/renoroute/app` from `EXPO_WEB_BASE_URL`. A missing value leaves `experiments.baseUrl` unset. */
+export function normalizeWebBaseUrl(value: string | undefined): string | undefined {
+  const trimmed = value?.trim() ?? '';
+  if (trimmed.length === 0) {
+    return undefined;
+  }
+  const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  const stripped = withSlash.replace(/\/+$/, '');
+  return stripped.length > 0 ? stripped : undefined;
+}
 
 export function buildExpoConfig(env: PublicEnv): ExpoConfig {
   const plugins: NonNullable<ExpoConfig['plugins']> = [
@@ -44,6 +57,7 @@ export function buildExpoConfig(env: PublicEnv): ExpoConfig {
       { organization: env.SENTRY_ORG, project: env.SENTRY_PROJECT },
     ]);
   }
+  const baseUrl = normalizeWebBaseUrl(env.webBaseUrl);
   return {
     name: BRAND.name,
     slug: BRAND.slug,
@@ -81,6 +95,7 @@ export function buildExpoConfig(env: PublicEnv): ExpoConfig {
     experiments: {
       typedRoutes: true,
       reactCompiler: true,
+      ...(baseUrl ? { baseUrl } : {}),
     },
     updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
     runtimeVersion: { policy: 'appVersion' },
@@ -91,4 +106,5 @@ export function buildExpoConfig(env: PublicEnv): ExpoConfig {
 export default buildExpoConfig({
   ...(process.env.SENTRY_ORG ? { SENTRY_ORG: process.env.SENTRY_ORG } : {}),
   ...(process.env.SENTRY_PROJECT ? { SENTRY_PROJECT: process.env.SENTRY_PROJECT } : {}),
+  ...(process.env.EXPO_WEB_BASE_URL ? { webBaseUrl: process.env.EXPO_WEB_BASE_URL } : {}),
 });

@@ -9,8 +9,11 @@ const onePixelJpeg = Buffer.from(
   'base64',
 );
 
+const appBase = '/renoroute/app';
+
 async function openSignedOut(page: Page, route: string) {
-  await page.goto(route);
+  const suffix = route.startsWith('/') ? route : `/${route}`;
+  await page.goto(`${appBase}${suffix}`);
 }
 
 test.describe('English web', () => {
@@ -68,6 +71,7 @@ test.describe('English web', () => {
     await expect(page.getByTestId('profile-utility-note')).toHaveCount(0);
     await expect(page.getByTestId('profile-waitlist')).toHaveCount(0);
     await page.screenshot({ path: path.join(mediaDir, 'auth-province-en.png') });
+    await expect(page).toHaveURL(new RegExp(`${appBase}/`));
     await page.getByTestId('profile-province').click();
     await page.getByTestId('profile-province-search').fill('Ontario');
     await page.getByTestId('profile-province-ON').click();
@@ -91,6 +95,24 @@ test.describe('English web', () => {
     });
     await expect(page.getByTestId('photo-preview')).toBeVisible();
   });
+
+  test('a hard refresh on a nested plan route still loads the app', async ({ page }) => {
+    const nested = `${appBase}/plan/11111111-1111-4111-8111-111111111111`;
+    const fonts: string[] = [];
+    page.on('response', (response) => {
+      if (/\.(?:ttf|otf|woff2?)(?:$|\?)/.test(response.url())) {
+        fonts.push(`${response.status()} ${response.url()}`);
+      }
+    });
+    await page.goto(nested);
+    await page.goto(nested);
+    await expect(page.getByText('Describe your home')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${appBase}/`));
+    await expect(page.locator('base')).toHaveAttribute('href', `${appBase}/`);
+    for (const font of fonts) {
+      expect(font.startsWith('200 ') && font.includes(`${appBase}/`)).toBe(true);
+    }
+  });
 });
 
 test.describe('French web', () => {
@@ -109,10 +131,10 @@ test.describe('French web', () => {
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continuer avec Google' })).toBeVisible();
     await page.screenshot({ path: path.join(mediaDir, 'auth-sign-in-fr.png') });
-    await page.goto('/');
+    await openSignedOut(page, '/');
     await expect(page.getByText('Décrivez votre maison')).toBeVisible();
     await page.screenshot({ path: path.join(mediaDir, 'auth-welcome-fr.png') });
-    await page.goto('/e2e');
+    await openSignedOut(page, '/e2e');
     const postal = page.getByTestId('profile-postal-code');
     await postal.fill('b3h');
     await expect(postal).toHaveValue('B3H');
@@ -127,7 +149,7 @@ test.describe('French web', () => {
     await openSignedOut(page, '/verify?email=ada@example.com');
     await expect(page.getByText('Code à 6 chiffres')).toBeVisible();
     await page.screenshot({ path: path.join(mediaDir, 'auth-otp-fr.png') });
-    await page.goto('/e2e-photo');
+    await openSignedOut(page, '/e2e-photo');
     await expect(page.getByTestId('photo-shutter')).toContainText('Déclencher');
   });
 });

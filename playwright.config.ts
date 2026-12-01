@@ -70,18 +70,15 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `corepack pnpm --filter @renoroute/mobile exec expo start --web --port ${port} --non-interactive`,
-      url: baseURL,
+      command: 'node --experimental-strip-types scripts/serve-web-export.ts',
+      url: `${baseURL}/renoroute/app/`,
       reuseExistingServer: false,
-      timeout: 180_000,
+      timeout: 600_000,
       env: {
         ...process.env,
         CI: '1',
         EXPO_NO_TELEMETRY: '1',
         BROWSER: 'none',
-        EXPO_PUBLIC_E2E: '1',
-        // Keeps the client signed out so the suite never calls production Auth.
-        EXPO_PUBLIC_SUPABASE_ANON_KEY: 'replace-e2e',
       },
     },
     {
