@@ -8,7 +8,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import {
   loadAccountSettings,
@@ -17,6 +17,7 @@ import {
   signOutAccount,
 } from '@/features/account/account-client';
 import { AccountScreen } from '@/features/account/account-screen';
+import { presentPurchaseHistory } from '@/features/payments/revenuecat-client';
 import { setAppLocale } from '@/lib/locale-preference';
 
 const APP_VERSION = '0.0.0';
@@ -28,6 +29,7 @@ export default function AccountRoute() {
   const [marketing, setMarketing] = useState(false);
   const [aiConsented, setAiConsented] = useState(false);
   const [exportState, setExportState] = useState<'idle' | 'pending' | 'done' | 'error'>('idle');
+  const [noticeKey, setNoticeKey] = useState<string | null>(null);
 
   useEffect(() => {
     void loadAccountSettings().then((settings) => {
@@ -61,6 +63,22 @@ export default function AccountRoute() {
       onOpenTerms={() => {
         void Linking.openURL(legalPageUrl('terms'));
       }}
+      onManageSubscription={
+        Platform.OS === 'web'
+          ? undefined
+          : () => {
+              void presentPurchaseHistory().then((result) => {
+                if (result === 'signed_out') {
+                  router.push('/(auth)/sign-in');
+                  return;
+                }
+                setNoticeKey(
+                  result === 'unavailable' ? 'payments.customerCenterUnavailable' : null,
+                );
+              });
+            }
+      }
+      noticeKey={noticeKey}
       onSignOut={() => {
         void signOutAccount();
       }}

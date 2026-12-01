@@ -12,6 +12,7 @@ describe('payment function JWT', () => {
     assert.match(config, /\[functions\.send-email\]\s+verify_jwt = false/);
     assert.match(config, /\[functions\.stripe-webhook\]\s+verify_jwt = false/);
     assert.match(config, /\[functions\.revenuecat-webhook\]\s+verify_jwt = false/);
+    assert.match(config, /\[functions\.start-store-purchase\]\s+verify_jwt = true/);
     assert.match(config, /\[functions\.create-checkout-session\]\s+verify_jwt = true/);
   });
 });

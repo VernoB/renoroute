@@ -3,7 +3,7 @@
 Légende : **Rôle** `TL` Tech Lead · `MOB` Mobile · `BE` Backend/DB · `AI` IA · `UX` Design · `SEC` Sécurité · `QA` Test · `OPS` DevOps. **Taille** S (≤ ½ jour agent), M (≤ 2 jours), L (> 2 jours, à découper si possible).
 Règle : une tâche = une PR. Cocher `[x]` et ajouter `(PR #n)` en fin de ligne. Respecter l'ordre sauf indication « parallélisable ». Décisions de Brown signalées par 🟨.
 
-Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.version` vaut exactement `0001` à `0014` (confirmé le 2026-11-25, y compris `0012_publish_ns`, `0013_reviewed_reference_data`, `0014_function_search_path_and_execute`). La prochaine migration est `0015`. Ne pas réappliquer `0001`–`0014`.
+Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.version` vaut exactement `0001` à `0014` (confirmé le 2026-11-25, y compris `0012_publish_ns`, `0013_reviewed_reference_data`, `0014_function_search_path_and_execute`). `0015_store_purchase_intents.sql` est écrite en local et n'est pas appliquée. Ne pas l'appliquer sur la prod depuis l'agent. Ne pas réappliquer `0001`–`0014`.
 
 ## M0 — Mise en place
 - [x] **M0-01** Initialiser le monorepo pnpm (`apps/mobile`, `packages/shared`, `supabase/`), `tsconfig.base.json` strict, Prettier, ESLint. — `TL` · S (local, pas de PR : dépôt pas encore sous git)

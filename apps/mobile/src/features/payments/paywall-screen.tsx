@@ -1,5 +1,5 @@
 import { formatCad, PLAN_PRODUCTS, type AppLocale, type PlanProductCode } from '@renoroute/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text } from 'react-native';
 
@@ -10,8 +10,11 @@ export type PaywallScreenProps = {
   selectedCode?: PlanProductCode;
   busy?: boolean;
   messageKey?: string | null;
+  unlocked?: boolean;
+  storePrices?: Partial<Record<PlanProductCode, string>>;
   onSelect?: (code: PlanProductCode) => void;
   onPay: (code: PlanProductCode) => void;
+  onRestore?: () => void;
 };
 
 export function PaywallScreen(props: PaywallScreenProps) {
@@ -20,6 +23,7 @@ export function PaywallScreen(props: PaywallScreenProps) {
   const [selected, setSelected] = useState<PlanProductCode>(
     props.selectedCode ?? 'renoroute_plan_standard',
   );
+  const selectedRef = useRef(selected);
   const payKey = props.channel === 'iap' ? 'payments.payIap' : 'payments.payWeb';
 
   return (
@@ -33,9 +37,13 @@ export function PaywallScreen(props: PaywallScreenProps) {
       </Text>
       <Text className="font-inter text-body text-neutral-700">{t('payments.choose')}</Text>
       <Text className="font-inter text-body text-neutral-700">{t('payments.included')}</Text>
+      {props.unlocked ? (
+        <Text className="font-inter text-body text-neutral-900">{t('payments.success')}</Text>
+      ) : null}
       {(Object.keys(PLAN_PRODUCTS) as PlanProductCode[]).map((code) => {
         const product = PLAN_PRODUCTS[code];
         const selectedCard = selected === code;
+        const storePrice = props.storePrices?.[code];
         return (
           <Pressable
             key={code}
@@ -43,6 +51,7 @@ export function PaywallScreen(props: PaywallScreenProps) {
             accessibilityState={{ selected: selectedCard }}
             className={`min-h-[44px] rounded-lg p-4 ${selectedCard ? 'bg-primary-50' : 'bg-surface'} shadow-1`}
             onPress={() => {
+              selectedRef.current = code;
               setSelected(code);
               props.onSelect?.(code);
             }}
@@ -52,25 +61,52 @@ export function PaywallScreen(props: PaywallScreenProps) {
               {t(product.titleKey)}
             </Text>
             <Text className="font-inter text-body text-neutral-900">
-              {formatCad(product.amountCents / 100, locale)}
+              {props.channel === 'web'
+                ? formatCad(product.amountCents / 100, locale)
+                : (storePrice ?? t('payments.storePricePending'))}
             </Text>
           </Pressable>
         );
       })}
-      <Text className="font-inter text-caption text-neutral-700">{t('payments.taxesNote')}</Text>
-      <Text className="font-inter text-caption text-neutral-700">{t('payments.refundNote')}</Text>
+      {props.channel === 'web' ? (
+        <>
+          <Text className="font-inter text-caption text-neutral-700">
+            {t('payments.taxesNote')}
+          </Text>
+          <Text className="font-inter text-caption text-neutral-700">
+            {t('payments.refundNote')}
+          </Text>
+        </>
+      ) : (
+        <Text className="font-inter text-caption text-neutral-700">
+          {t('payments.storeBillingNote')}
+        </Text>
+      )}
       {props.messageKey ? (
         <Text className="font-inter text-body text-neutral-700">{t(props.messageKey)}</Text>
       ) : null}
       <Pressable
         accessibilityRole="button"
         className="min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
-        disabled={props.busy}
-        onPress={() => props.onPay(selected)}
+        disabled={props.busy || props.unlocked}
+        onPress={() => props.onPay(selectedRef.current)}
         testID="paywall-pay"
       >
         <Text className="font-inter-semibold text-body text-white">{t(payKey)}</Text>
       </Pressable>
+      {props.channel === 'iap' ? (
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-[44px] items-center justify-center rounded-lg px-4"
+          disabled={props.busy}
+          onPress={props.onRestore}
+          testID="paywall-restore"
+        >
+          <Text className="font-inter-semibold text-body text-primary-700">
+            {t('payments.restore')}
+          </Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }

@@ -408,6 +408,10 @@ verify_jwt = false
 [functions.revenuecat-webhook]
 verify_jwt = false
 
+# The signed-in app records which plan a store purchase is for.
+[functions.start-store-purchase]
+verify_jwt = true
+
 # The signed-in app calls this. The gateway keeps the user JWT check.
 [functions.create-checkout-session]
 verify_jwt = true

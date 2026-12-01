@@ -202,6 +202,7 @@
     "exportError": "L'export a échoué. Réessayez.",
     "delete": "Supprimer mon compte",
     "signOut": "Se déconnecter",
+    "purchaseHistory": "Historique d'achats",
     "privacy": "Politique de confidentialité",
     "terms": "Conditions d'utilisation",
     "version": "Version {{version}}",
@@ -442,7 +443,14 @@
     "failed": "Le paiement n'a pas abouti.",
     "cancelled": "Paiement annulé.",
     "retry": "Réessayer",
-    "sandboxOnly": "Le paiement magasin n'est pas encore configuré. Rien n'a été débité."
+    "sandboxOnly": "Le paiement magasin n'est pas encore configuré. Rien n'a été débité.",
+    "storePricePending": "La boutique affiche le prix au moment de l'achat.",
+    "storeBillingNote": "La boutique encaisse le paiement et traite les remboursements.",
+    "restore": "Restaurer les achats",
+    "pending": "Le paiement est en attente d'approbation.",
+    "alreadyOwned": "Cet achat est déjà lié à un compte. Restaurez les achats ou connectez-vous avec ce compte.",
+    "nothingToRestore": "Aucun achat à restaurer pour ce compte.",
+    "customerCenterUnavailable": "L'historique d'achats n'est pas disponible sur cet appareil."
   },
   "visualize": {
     "title": "Avant et après (illustration)",

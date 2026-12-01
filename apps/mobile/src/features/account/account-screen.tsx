@@ -16,6 +16,8 @@ export function AccountScreen({
   onSignOut,
   onOpenPrivacy,
   onOpenTerms,
+  onManageSubscription,
+  noticeKey,
 }: {
   locale: AppLocale;
   marketing: boolean;
@@ -30,6 +32,8 @@ export function AccountScreen({
   onSignOut: () => void;
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
+  onManageSubscription?: () => void;
+  noticeKey?: string | null;
 }) {
   const { t } = useTranslation();
   return (
@@ -100,6 +104,16 @@ export function AccountScreen({
       ) : null}
       <ActionButton label={t('account.privacy')} onPress={onOpenPrivacy} testID="account-privacy" />
       <ActionButton label={t('account.terms')} onPress={onOpenTerms} testID="account-terms" />
+      {onManageSubscription ? (
+        <ActionButton
+          label={t('account.purchaseHistory')}
+          onPress={onManageSubscription}
+          testID="account-manage-subscription"
+        />
+      ) : null}
+      {noticeKey ? (
+        <Text className="font-inter text-body text-neutral-700">{t(noticeKey)}</Text>
+      ) : null}
       <Text className="font-inter text-caption text-neutral-700">
         {t('account.version', { version })}
       </Text>

@@ -25,7 +25,7 @@ test('migration versions sort numerically, so 00061 is after 0011', () => {
   const enumFile = names.indexOf('0006_measure_code_values.sql');
   const seedFile = names.indexOf('0007_measure_benchmarks_seed.sql');
   assert.equal(enumFile >= 0 && seedFile === enumFile + 1, true);
-  assert.equal(names[names.length - 1], '0014_function_search_path_and_execute.sql');
+  assert.equal(names[names.length - 1], '0015_store_purchase_intents.sql');
 });
 
 test('migration prefixes are the same width and strictly increasing', () => {
@@ -68,6 +68,7 @@ test('migrations after 0005 stay in prefix order, enum values before the seed', 
     '0012_publish_ns.sql',
     '0013_reviewed_reference_data.sql',
     '0014_function_search_path_and_execute.sql',
+    '0015_store_purchase_intents.sql',
   ]);
   const enumSql = readFileSync(path.join(migrationsDir, pending[0] ?? ''), 'utf8');
   const seedSql = readFileSync(path.join(migrationsDir, pending[1] ?? ''), 'utf8');

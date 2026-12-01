@@ -202,6 +202,7 @@
     "exportError": "The export failed. Try again.",
     "delete": "Delete my account",
     "signOut": "Sign out",
+    "purchaseHistory": "Purchase history",
     "privacy": "Privacy policy",
     "terms": "Terms of use",
     "version": "Version {{version}}",
@@ -442,7 +443,14 @@
     "failed": "The payment did not go through.",
     "cancelled": "Payment cancelled.",
     "retry": "Try again",
-    "sandboxOnly": "Store checkout is not configured yet. Nothing was charged."
+    "sandboxOnly": "Store checkout is not configured yet. Nothing was charged.",
+    "storePricePending": "The store shows the price at checkout.",
+    "storeBillingNote": "The store charges the payment and handles refunds.",
+    "restore": "Restore purchases",
+    "pending": "Payment is waiting for approval.",
+    "alreadyOwned": "This purchase is already tied to an account. Restore purchases or sign in with that account.",
+    "nothingToRestore": "There is no purchase to restore for this account.",
+    "customerCenterUnavailable": "Purchase history is not available on this device."
   },
   "visualize": {
     "title": "Before and after (illustration)",

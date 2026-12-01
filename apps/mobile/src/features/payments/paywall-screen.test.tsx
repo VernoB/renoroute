@@ -6,28 +6,28 @@ import i18n from '@/lib/i18n';
 
 import { PaywallScreen } from './paywall-screen';
 
-const locales = ['fr', 'en'] as const;
-
 const copy = {
   fr: {
     title: 'Débloquer le plan complet',
-    choose: 'Choisissez une offre.',
-    included: 'Le plan priorisé, les fourchettes de coûts et la liste des subventions.',
     plan49: 'Plan de rénovation complet',
     plan99: 'Plan de rénovation complet, avec accompagnement',
     payIap: "Acheter dans l'app",
     payWeb: 'Payer de façon sécurisée',
+    storePrice: "La boutique affiche le prix au moment de l'achat.",
+    storeNote: 'La boutique encaisse le paiement et traite les remboursements.',
+    restore: 'Restaurer les achats',
     taxes: 'Taxes en sus. Le taux exact reste à confirmer.',
     refund: 'La politique de remboursement sera affichée avant le paiement réel.',
   },
   en: {
     title: 'Unlock the full plan',
-    choose: 'Choose an offer.',
-    included: 'The prioritized plan, cost ranges, and the rebate checklist.',
     plan49: 'Full renovation plan',
     plan99: 'Full renovation plan, with extra support',
     payIap: 'Buy in the app',
     payWeb: 'Pay securely',
+    storePrice: 'The store shows the price at checkout.',
+    storeNote: 'The store charges the payment and handles refunds.',
+    restore: 'Restore purchases',
     taxes: 'Taxes extra. The exact rate is still to be confirmed.',
     refund: 'The refund policy will be shown before a live payment.',
   },
@@ -39,37 +39,54 @@ describe('PaywallScreen', () => {
     await i18n.changeLanguage('fr');
   });
 
-  describe.each(locales)('%s', (locale) => {
-    it('shows both offers and the IAP action', async () => {
-      await i18n.changeLanguage(locale);
-      const paid: string[] = [];
-      const view = await render(
-        <PaywallScreen
-          channel="iap"
-          onPay={(code) => {
-            paid.push(code);
-          }}
-        />,
-      );
-      const text = copy[locale];
-      expect(view.getByText(text.title)).toBeTruthy();
-      expect(view.getByText(text.choose)).toBeTruthy();
-      expect(view.getByText(text.included)).toBeTruthy();
-      expect(view.getByText(text.plan49)).toBeTruthy();
-      expect(view.getByText(text.plan99)).toBeTruthy();
-      expect(view.getByText(formatCad(49, locale))).toBeTruthy();
-      expect(view.getByText(formatCad(99, locale))).toBeTruthy();
-      expect(view.getByText(text.taxes)).toBeTruthy();
-      expect(view.getByText(text.refund)).toBeTruthy();
-      expect(view.getByRole('button', { name: text.payIap })).toBeTruthy();
-      fireEvent.press(view.getByTestId('paywall-pay'));
-      expect(paid).toEqual(['renoroute_plan_standard']);
-    });
-
-    it('uses the website checkout label on web', async () => {
+  it.each(['fr', 'en'] as const)(
+    'uses the website price and checkout label in %s',
+    async (locale) => {
       await i18n.changeLanguage(locale);
       const view = await render(<PaywallScreen channel="web" onPay={() => undefined} />);
       expect(view.getByRole('button', { name: copy[locale].payWeb })).toBeTruthy();
-    });
+      expect(view.getByText(copy[locale].plan49)).toBeTruthy();
+      expect(view.getByText(copy[locale].plan99)).toBeTruthy();
+      expect(view.getByText(formatCad(49, locale))).toBeTruthy();
+      expect(view.getByText(formatCad(99, locale))).toBeTruthy();
+      expect(view.getByText(copy[locale].taxes)).toBeTruthy();
+      expect(view.getByText(copy[locale].refund)).toBeTruthy();
+    },
+  );
+
+  it('shows store prices and no website checkout copy', async () => {
+    await i18n.changeLanguage('fr');
+    const paid: string[] = [];
+    let restored = 0;
+    const view = await render(
+      <PaywallScreen
+        channel="iap"
+        onPay={(code) => {
+          paid.push(code);
+        }}
+        onRestore={() => {
+          restored += 1;
+        }}
+        storePrices={{ renoroute_plan_standard: 'store-price' }}
+      />,
+    );
+    expect(view.getByText(copy.fr.plan49)).toBeTruthy();
+    expect(view.getByText(copy.fr.plan99)).toBeTruthy();
+    expect(view.getByText('store-price')).toBeTruthy();
+    expect(view.getByText(copy.fr.storePrice)).toBeTruthy();
+    expect(view.getByText(copy.fr.storeNote)).toBeTruthy();
+    expect(view.queryByText(copy.fr.taxes)).toBeNull();
+    expect(view.queryByText(copy.fr.refund)).toBeNull();
+    fireEvent.press(view.getByTestId('paywall-renoroute_plan_premium'));
+    fireEvent.press(view.getByTestId('paywall-pay'));
+    fireEvent.press(view.getByTestId('paywall-restore'));
+    expect(paid).toEqual(['renoroute_plan_premium']);
+    expect(restored).toBe(1);
+    expect(view.getByRole('button', { name: copy.fr.restore })).toBeTruthy();
+
+    await i18n.changeLanguage('en');
+    expect(view.getByText(copy.en.plan49)).toBeTruthy();
+    expect(view.getByRole('button', { name: copy.en.payIap })).toBeTruthy();
+    expect(view.getByText(copy.en.storeNote)).toBeTruthy();
   });
 });

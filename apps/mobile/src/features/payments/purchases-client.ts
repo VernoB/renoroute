@@ -7,7 +7,7 @@ export type PurchasesClient = {
   purchase: (productCode: PurchaseProductCode) => Promise<PurchaseResult>;
 };
 
-/** Sandbox client. The real RevenueCat SDK is wired only when Brown provides a key. */
+/** Sandbox client. Native purchases go through `revenuecat-client` when a public SDK key is set. */
 export function mockPurchasesClient(
   result: PurchaseResult = { ok: false, reason: 'not_configured' },
 ): PurchasesClient {
