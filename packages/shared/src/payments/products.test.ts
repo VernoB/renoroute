@@ -9,6 +9,8 @@ import {
   isPaymentProvider,
   PLAN_PRODUCT_CODES,
   PLAN_PRODUCTS,
+  checkoutLocale,
+  planReceiptTitle,
   resolvePlanProduct,
 } from './products.ts';
 
@@ -32,6 +34,23 @@ test('resolvePlanProduct ignores a client-sent amount', () => {
   assert.deepEqual(product, PLAN_PRODUCTS.renoroute_plan_standard);
   assert.equal(resolvePlanProduct({ productCode: 'plan_49' }), null);
   assert.equal(resolvePlanProduct({ productCode: 'plan_free' }), null);
+});
+
+test('receipt titles come from the FR and EN plan strings', () => {
+  const french = JSON.parse(
+    readFileSync(path.join(repoRoot, 'packages/shared/src/i18n/fr.json'), 'utf8'),
+  ) as { payments: { planStandardTitle: string; planPremiumTitle: string } };
+  const english = JSON.parse(
+    readFileSync(path.join(repoRoot, 'packages/shared/src/i18n/en.json'), 'utf8'),
+  ) as { payments: { planStandardTitle: string; planPremiumTitle: string } };
+  assert.equal(
+    planReceiptTitle('renoroute_plan_standard', 'fr'),
+    french.payments.planStandardTitle,
+  );
+  assert.equal(planReceiptTitle('renoroute_plan_premium', 'en'), english.payments.planPremiumTitle);
+  assert.equal(checkoutLocale('en-CA'), 'en');
+  assert.equal(checkoutLocale('de'), 'fr');
+  assert.equal(french.payments.planStandardTitle.includes('renoroute_plan_standard'), false);
 });
 
 test('only stripe and revenuecat are payment providers', () => {

@@ -224,12 +224,14 @@ export {
   type EnergyPriceInput,
 } from './rebates/admin-catalog.ts';
 export {
+  checkoutLocale,
   DEFAULT_PLAN_PRODUCT_CODE,
   isPaymentProvider,
   isPlanProductCode,
   PLAN_PRODUCT_CODES,
   PLAN_PRODUCTS,
   PAYMENT_PROVIDERS,
+  planReceiptTitle,
   resolvePlanProduct,
   type PaymentProvider,
   type PlanProduct,

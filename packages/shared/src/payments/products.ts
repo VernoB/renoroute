@@ -1,3 +1,6 @@
+import en from '../i18n/en.json' with { type: 'json' };
+import fr from '../i18n/fr.json' with { type: 'json' };
+
 /** Same ID on Stripe lookup keys, App Store, Play, and RevenueCat. Amounts are not in the ID. */
 export const PLAN_PRODUCT_CODES = ['renoroute_plan_standard', 'renoroute_plan_premium'] as const;
 export type PlanProductCode = (typeof PLAN_PRODUCT_CODES)[number];
@@ -46,4 +49,23 @@ export function resolvePlanProduct(input: {
     return null;
   }
   return PLAN_PRODUCTS[input.productCode];
+}
+
+/** Receipt language. Anything other than English stays French. */
+export function checkoutLocale(value: unknown): 'fr' | 'en' {
+  if (typeof value !== 'string') {
+    return 'fr';
+  }
+  const primary = value.trim().toLowerCase().split('-')[0];
+  return primary === 'en' ? 'en' : 'fr';
+}
+
+/** Stripe receipt name. Same strings as payments.planStandardTitle / planPremiumTitle. */
+export function planReceiptTitle(code: PlanProductCode, locale: 'fr' | 'en'): string {
+  const catalog = locale === 'en' ? en.payments : fr.payments;
+  const key =
+    PLAN_PRODUCTS[code].titleKey === 'payments.planPremiumTitle'
+      ? 'planPremiumTitle'
+      : 'planStandardTitle';
+  return catalog[key];
 }

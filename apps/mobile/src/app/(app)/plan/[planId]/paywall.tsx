@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { beginPayment } from '@/features/payments/begin-payment';
 import { PaywallScreen } from '@/features/payments/paywall-screen';
 import { purchasesClientFromEnv } from '@/features/payments/purchases-client';
+import i18n from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export default function PaywallRoute() {
@@ -30,6 +31,7 @@ export default function PaywallRoute() {
             purchasesClientFromEnv(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY).purchase(
               productCode,
             ),
+          locale: i18n.language === 'en' ? 'en' : 'fr',
           requestCheckout: requestWebCheckout,
           openCheckout: (url) => {
             window.location.assign(url);
@@ -63,6 +65,7 @@ async function requestWebCheckout(body: {
   planId: string;
   productCode: PlanProductCode;
   returnOrigin: string;
+  locale: 'fr' | 'en';
 }): Promise<{ ok?: boolean; url?: string } | null> {
   if (!supabase) {
     return null;

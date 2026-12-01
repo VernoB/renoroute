@@ -61,7 +61,7 @@ Un seul projet pour l'app mobile, Expo web et la liste d'attente du site. URL pu
 3. Secrets Edge : `TIKTOK_CLIENT_SECRET` (et `TIKTOK_CLIENT_KEY` si différent de la valeur publique).
 4. `tiktok-auth` a `verify_jwt = false` (l'utilisateur n'est pas encore connecté).
 5. Stripe **test** seulement : `supabase secrets set STRIPE_SECRET_KEY=sk_test_…` et `STRIPE_WEBHOOK_SECRET=whsec_…`. Une clé live (préfixe autre que `sk_test_` / `rk_test_`) est refusée par le code.
-6. Webhook Stripe (mode test) : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/stripe-webhook` — événements `checkout.session.completed` et `charge.refunded`.
+6. Webhook Stripe (mode test), le même endpoint déjà créé : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/stripe-webhook`. Événements : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Ne pas créer un second endpoint.
 7. Webhook RevenueCat : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/revenuecat-webhook` — le header `Authorization` vaut `REVENUECAT_WEBHOOK_AUTH`.
 8. Ne pas coller un seul modèle Magic Link en production : ça figerait une langue. Déployer `send-email`, puis activer le hook (checklist §5b). Le `config.toml` local garde `otp-en.html` pour Mailpit et n'active pas le hook.
 
@@ -103,7 +103,7 @@ Remplacer `https://preview.example.com` et `https://example.com` quand les domai
 - [ ] TikTok Login Kit → Redirect URI : `https://example.com/auth/callback`
 - [ ] Apple Services ID → Return URL : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
 - [ ] Apple Services ID → domaine : `example.com`
-- [ ] Stripe (mode test) → webhook : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/stripe-webhook` (`checkout.session.completed`, `charge.refunded`). Secret `STRIPE_WEBHOOK_SECRET` et clé test `STRIPE_SECRET_KEY` dans les secrets Supabase. Jamais de clé live.
+- [ ] Stripe (mode test) → le webhook existant : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/stripe-webhook`. Événements : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Secret `STRIPE_WEBHOOK_SECRET` et clé test `STRIPE_SECRET_KEY` dans les secrets Supabase. Jamais de clé live. Pas de second endpoint.
 - [ ] RevenueCat → webhook : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/revenuecat-webhook`. Header `Authorization` = `REVENUECAT_WEBHOOK_AUTH`.
 - [ ] Déployer `send-email`, puis Supabase → Authentication → Hooks → Send Email → HTTPS : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/send-email`. Secret `SEND_EMAIL_HOOK_SECRET` (`v1,whsec_…`) dans les secrets Supabase. Ne pas activer ce hook en local.
 - [ ] Secrets SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SENDER`) dans les secrets Supabase. Sans eux le hook répond `smtp_unconfigured`. SPF/DKIM restent à faire (M1-04).

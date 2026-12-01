@@ -52,6 +52,7 @@ const completed = {
     object: {
       id: 'cs_test_1',
       client_reference_id: 'plan-1',
+      payment_status: 'paid',
       metadata: { owner_id: 'owner-1', product_code: 'renoroute_plan_standard' },
     },
   },
@@ -75,6 +76,46 @@ Deno.test('stripe-webhook unlocks once and ignores a replay', async () => {
   const replay = await handleStripeWebhook(payload, header, secret, store(applied), '2026-10-23T17:00:00.000Z');
   if (!replay.ok || !replay.replayed) {
     throw new Error('replay should be idempotent');
+  }
+});
+
+Deno.test('unpaid and failed checkout sessions do not unlock', async () => {
+  const unpaid = {
+    ...completed,
+    id: 'evt_unpaid',
+    data: {
+      object: { ...completed.data.object, payment_status: 'unpaid' },
+    },
+  };
+  const delayed = {
+    ...completed,
+    id: 'evt_async',
+    type: 'checkout.session.async_payment_succeeded',
+  };
+  const failed = {
+    ...completed,
+    id: 'evt_failed',
+    type: 'checkout.session.async_payment_failed',
+    data: {
+      object: { ...completed.data.object, payment_status: 'unpaid' },
+    },
+  };
+  if (paymentEventFromStripe(unpaid) !== null || paymentEventFromStripe(failed) !== null) {
+    throw new Error('unpaid or failed session was treated as a purchase');
+  }
+  if (paymentEventFromStripe(delayed)?.kind !== 'purchase') {
+    throw new Error('paid async session was not a purchase');
+  }
+  const payload = JSON.stringify(unpaid);
+  const result = await handleStripeWebhook(
+    payload,
+    await signed(payload),
+    secret,
+    store(),
+    '2026-10-23T16:00:00.000Z',
+  );
+  if (!result.ok || result.status !== 200) {
+    throw new Error(`unpaid session should be acknowledged, got ${result.status}`);
   }
 });
 

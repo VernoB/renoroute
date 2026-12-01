@@ -12,6 +12,7 @@ type CheckoutBody = {
   planId: string;
   productCode: PurchaseProductCode;
   returnOrigin: string;
+  locale: 'fr' | 'en';
 };
 
 type CheckoutResponse = { ok?: boolean; url?: string } | null;
@@ -25,6 +26,7 @@ export async function beginPayment(input: {
   planId: string;
   productCode: PurchaseProductCode;
   returnOrigin: string;
+  locale?: 'fr' | 'en';
   purchase: (productCode: PurchaseProductCode) => Promise<PurchaseResult>;
   requestCheckout: (body: CheckoutBody) => Promise<CheckoutResponse>;
   openCheckout: (url: string) => void;
@@ -45,6 +47,7 @@ export async function beginPayment(input: {
     planId: input.planId,
     productCode: input.productCode,
     returnOrigin: input.returnOrigin,
+    locale: input.locale === 'en' ? 'en' : 'fr',
   });
   if (!data || data.ok !== true || typeof data.url !== 'string') {
     return 'error';

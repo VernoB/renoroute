@@ -2,7 +2,11 @@ import {
   resolveCheckoutUrls,
   stripeKeyMode,
 } from '../../../packages/shared/src/payments/channel.ts';
-import { resolvePlanProduct } from '../../../packages/shared/src/payments/products.ts';
+import {
+  checkoutLocale,
+  planReceiptTitle,
+  resolvePlanProduct,
+} from '../../../packages/shared/src/payments/products.ts';
 
 export type CheckoutPlan = {
   id: string;
@@ -28,6 +32,7 @@ export type StripeCheckoutClient = {
     planId: string;
     ownerId: string;
     productCode: string;
+    productName: string;
     amountCents: number;
     successUrl: string;
     cancelUrl: string;
@@ -101,7 +106,7 @@ export function stripeClientFromEnv(
           'line_items[0][quantity]': '1',
           'line_items[0][price_data][currency]': 'cad',
           'line_items[0][price_data][unit_amount]': String(input.amountCents),
-          'line_items[0][price_data][product_data][name]': input.productCode,
+          'line_items[0][price_data][product_data][name]': input.productName,
         }),
       });
       if (!response.ok) {
@@ -122,6 +127,7 @@ export async function createCheckoutSession(
     productCode: unknown;
     amountCents?: unknown;
     returnOrigin?: unknown;
+    locale?: unknown;
   },
   ownerId: string,
   store: CheckoutStore,
@@ -164,6 +170,7 @@ export async function createCheckoutSession(
       planId: plan.id,
       ownerId,
       productCode: product.code,
+      productName: planReceiptTitle(product.code, checkoutLocale(input.locale)),
       amountCents: product.amountCents,
       successUrl: urls.successUrl,
       cancelUrl: urls.cancelUrl,
@@ -228,14 +235,14 @@ async function serveCreateCheckout(request: Request, body: unknown): Promise<Cre
   if (!user) {
     return { ok: false, reason: 'forbidden' };
   }
-  const payload =
-    body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-    return createCheckoutSession(
+  const payload = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+  return createCheckoutSession(
     {
       planId: payload.planId,
       productCode: payload.productCode,
       amountCents: payload.amountCents,
       returnOrigin: payload.returnOrigin,
+      locale: payload.locale,
     },
     user.id,
     createCheckoutStore(

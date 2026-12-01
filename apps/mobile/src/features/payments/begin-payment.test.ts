@@ -29,15 +29,18 @@ test('a store platform never asks for a web checkout', async () => {
 
 test('web opens a test checkout and refuses a live session URL', async () => {
   const opened: string[] = [];
+  const locales: string[] = [];
   const started = await beginPayment({
     platform: 'web',
     planId,
     productCode: 'renoroute_plan_standard',
     returnOrigin: 'http://127.0.0.1:8081',
+    locale: 'en',
     async purchase() {
       throw new Error('store purchase on web');
     },
-    async requestCheckout() {
+    async requestCheckout(body) {
+      locales.push(body.locale);
       return { ok: true, url: 'https://checkout.stripe.com/c/pay/cs_test_parity' };
     },
     openCheckout(url) {
@@ -46,6 +49,7 @@ test('web opens a test checkout and refuses a live session URL', async () => {
   });
   assert.equal(started, 'started');
   assert.deepEqual(opened, ['https://checkout.stripe.com/c/pay/cs_test_parity']);
+  assert.deepEqual(locales, ['en']);
 
   const refused = await beginPayment({
     platform: 'android',

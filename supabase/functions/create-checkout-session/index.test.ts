@@ -1,4 +1,7 @@
-import { PLAN_PRODUCTS } from '../../../packages/shared/src/payments/products.ts';
+import {
+  PLAN_PRODUCTS,
+  planReceiptTitle,
+} from '../../../packages/shared/src/payments/products.ts';
 
 import {
   createCheckoutSession,
@@ -128,6 +131,7 @@ Deno.test('placeholder Stripe keys stay on the mock client', async () => {
     planId: 'plan-1',
     ownerId,
     productCode: 'renoroute_plan_standard',
+    productName: planReceiptTitle('renoroute_plan_standard', 'fr'),
     amountCents: 1,
     successUrl: env.CHECKOUT_SUCCESS_URL,
     cancelUrl: env.CHECKOUT_CANCEL_URL,
@@ -184,5 +188,53 @@ Deno.test('rejects a live Stripe key and an unknown return origin', async () => 
   }
   if (!recorded[0]?.includes('{CHECKOUT_SESSION_ID}')) {
     throw new Error('stripe session placeholder missing');
+  }
+});
+
+Deno.test('the Stripe line item uses the locale title and the server amount', async () => {
+  const bodies: string[] = [];
+  const client = stripeClientFromEnv(
+    { STRIPE_SECRET_KEY: 'sk_test_51abc', APP_ENV: 'local' },
+    async (_url, init) => {
+      bodies.push(String(init?.body ?? ''));
+      return new Response(
+        JSON.stringify({
+          id: 'cs_test_named',
+          url: 'https://checkout.stripe.com/c/pay/cs_test_named',
+        }),
+      );
+    },
+  );
+  const named: Array<{ productName: string }> = [];
+  const result = await createCheckoutSession(
+    { planId: 'plan-1', productCode: 'renoroute_plan_premium', locale: 'en-CA' },
+    ownerId,
+    store(),
+    {
+      async createSession(input) {
+        named.push({ productName: input.productName });
+        return client.createSession(input);
+      },
+    },
+    { ...env, STRIPE_SECRET_KEY: 'sk_test_51abc', APP_ENV: 'local' },
+  );
+  if (result.ok !== true) {
+    throw new Error(`expected ok, got ${JSON.stringify(result)}`);
+  }
+  if (named[0]?.productName !== planReceiptTitle('renoroute_plan_premium', 'en')) {
+    throw new Error(`receipt name was ${named[0]?.productName ?? ''}`);
+  }
+  const params = new URLSearchParams(bodies[0] ?? '');
+  if (
+    params.get('line_items[0][price_data][product_data][name]') !==
+    planReceiptTitle('renoroute_plan_premium', 'en')
+  ) {
+    throw new Error('receipt name was not the English plan title');
+  }
+  if (params.get('line_items[0][price_data][unit_amount]') !== '9900') {
+    throw new Error('server amount missing');
+  }
+  if ([...params.keys()].some((key) => key.includes('automatic_tax'))) {
+    throw new Error('Stripe Tax was enabled');
   }
 });

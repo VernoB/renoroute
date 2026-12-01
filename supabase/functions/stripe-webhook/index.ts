@@ -39,7 +39,10 @@ export function paymentEventFromStripe(payload: unknown): PaymentEvent | null {
       : typeof object.payment_intent === 'string'
         ? object.payment_intent
         : event.id;
-  if (event.type === 'checkout.session.completed') {
+  const paidCheckout =
+    event.type === 'checkout.session.completed' ||
+    event.type === 'checkout.session.async_payment_succeeded';
+  if (paidCheckout && object.payment_status === 'paid') {
     return {
       provider: 'stripe',
       eventId: event.id,
@@ -49,6 +52,12 @@ export function paymentEventFromStripe(payload: unknown): PaymentEvent | null {
       externalId,
       kind: 'purchase',
     };
+  }
+  if (
+    event.type === 'checkout.session.async_payment_failed' ||
+    (event.type === 'checkout.session.completed' && object.payment_status !== 'paid')
+  ) {
+    return null;
   }
   if (event.type === 'charge.refunded') {
     return {

@@ -400,6 +400,18 @@ verify_jwt = false
 [functions.send-email]
 verify_jwt = false
 
+# Stripe signs the body. It does not send a Supabase user JWT.
+[functions.stripe-webhook]
+verify_jwt = false
+
+# RevenueCat sends its own Authorization header. It does not send a user JWT.
+[functions.revenuecat-webhook]
+verify_jwt = false
+
+# The signed-in app calls this. The gateway keeps the user JWT check.
+[functions.create-checkout-session]
+verify_jwt = true
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.
