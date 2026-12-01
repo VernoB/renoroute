@@ -13,6 +13,7 @@ import {
   selectRevenueCatApiKey,
   shouldSyncStoreUser,
   storePurchaseGate,
+  storeUserMatchesSession,
 } from './revenuecat-catalog.ts';
 
 test('release builds refuse a test key and a key for the other store', () => {
@@ -75,6 +76,13 @@ test('release builds refuse a test key and a key for the other store', () => {
     }),
     null,
   );
+});
+
+test('a purchase requires the store user to match the signed-in account', () => {
+  assert.equal(storeUserMatchesSession('user-1', 'user-1'), true);
+  assert.equal(storeUserMatchesSession('user-1', 'user-2'), false);
+  assert.equal(storeUserMatchesSession('$RCAnonymousID:abc', 'user-1'), false);
+  assert.equal(storeUserMatchesSession('user-1', null), false);
 });
 
 test('identity changes skip a refresh and log out only a signed-in store user', () => {

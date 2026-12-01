@@ -53,13 +53,13 @@ export function RootLayout() {
   }
 
   const stack = (
-      <AuthProvider>
-        <RevenueCatProvider>
-          <SafeAreaProvider>
-            <Stack screenOptions={{ headerShown: false }} />
-          </SafeAreaProvider>
-        </RevenueCatProvider>
-      </AuthProvider>
+    <AuthProvider>
+      <RevenueCatProvider>
+        <SafeAreaProvider>
+          <Stack screenOptions={{ headerShown: false }} />
+        </SafeAreaProvider>
+      </RevenueCatProvider>
+    </AuthProvider>
   );
 
   if (!analytics) {

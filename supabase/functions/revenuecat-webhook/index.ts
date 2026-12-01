@@ -10,17 +10,18 @@ const UUID =
 
 const GRANT_TYPES = new Set(['INITIAL_PURCHASE', 'NON_RENEWING_PURCHASE']);
 
-export type PurchaseIntent = {
-  id: string;
-  planId: string;
+export type IntentClaim = {
   ownerId: string;
   productCode: string;
+  eventId: string;
+  transactionId: string | null;
 };
 
 export type IntentLookup = {
-  oldestOpen: (ownerId: string, productCode: string) => Promise<PurchaseIntent | null>;
-  latestConsumed: (ownerId: string, productCode: string) => Promise<PurchaseIntent | null>;
-  consume: (id: string, eventId: string) => Promise<void>;
+  /** Newest open intent for this owner and product, or the plan already claimed by this event. */
+  claim: (input: IntentClaim) => Promise<string | null>;
+  /** Plan already consumed for this store transaction. Never "latest for the product". */
+  planForTransaction: (transactionId: string) => Promise<string | null>;
 };
 
 export type WebhookResult = {
@@ -30,7 +31,7 @@ export type WebhookResult = {
   ignored?: boolean;
 };
 
-type RevenueCatAction = 'grant' | 'revoke' | 'ignore' | 'transfer';
+type RevenueCatAction = 'grant' | 'revoke' | 'regrant' | 'ignore' | 'transfer';
 
 export function allowedEnvironments(raw: string | undefined): Set<string> {
   const value = raw && raw.trim().length > 0 ? raw : 'SANDBOX,PRODUCTION';
@@ -69,6 +70,9 @@ export function classifyRevenueCatEvent(event: {
   }
   if (event.type === 'CANCELLATION') {
     return event.cancel_reason === 'CUSTOMER_SUPPORT' ? 'revoke' : 'ignore';
+  }
+  if (event.type === 'REFUND_REVERSED') {
+    return 'regrant';
   }
   if (event.type === 'TRANSFER') {
     return 'transfer';
@@ -164,24 +168,19 @@ export async function handleRevenueCatWebhook(input: {
     if (!planId) {
       return ignored(log, 'revenuecat webhook ignored plan');
     }
+    const transactionId = textValue(record.transaction_id);
     const payment: PaymentEvent = {
       provider: 'revenuecat',
       eventId: record.id,
       productCode,
       planId,
       ownerId: user.id,
-      externalId: typeof record.transaction_id === 'string' ? record.transaction_id : record.id,
-      kind: action === 'grant' ? 'purchase' : 'refund',
+      externalId: transactionId ?? record.id,
+      kind: action === 'revoke' ? 'refund' : 'purchase',
     };
     const result = await applyPaymentEvent(payment, input.store, input.nowIso);
     if (!result.ok) {
       return ignored(log, 'revenuecat webhook ignored plan');
-    }
-    if (!result.replayed && action === 'grant') {
-      const open = await input.intents.oldestOpen(user.id, productCode);
-      if (open && open.planId === planId) {
-        await input.intents.consume(open.id, record.id);
-      }
     }
     return { ok: true, status: 200, replayed: result.replayed };
   } catch {
@@ -189,25 +188,33 @@ export async function handleRevenueCatWebhook(input: {
   }
 }
 
-async function resolvePlanId(
+function textValue(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+async function planIdForStoreTransaction(
   intents: IntentLookup,
-  store: UnlockStore,
-  ownerId: string,
-  productCode: string,
   event: Record<string, unknown>,
-  action: 'grant' | 'revoke',
 ): Promise<string | null> {
-  if (action === 'grant') {
-    const open = await intents.oldestOpen(ownerId, productCode);
-    if (open && open.ownerId === ownerId) {
-      return open.planId;
-    }
-  } else {
-    const consumed = await intents.latestConsumed(ownerId, productCode);
-    if (consumed && consumed.ownerId === ownerId) {
-      return consumed.planId;
+  const transactionId = textValue(event.transaction_id);
+  if (transactionId) {
+    const planId = await intents.planForTransaction(transactionId);
+    if (planId) {
+      return planId;
     }
   }
+  const originalId = textValue(event.original_transaction_id);
+  if (!originalId || originalId === transactionId) {
+    return null;
+  }
+  return intents.planForTransaction(originalId);
+}
+
+async function planIdFromHint(
+  store: UnlockStore,
+  ownerId: string,
+  event: Record<string, unknown>,
+): Promise<string | null> {
   const hint =
     attributeValue(event.subscriber_attributes, 'plan_id') ||
     (typeof event.plan_id === 'string' ? event.plan_id : '');
@@ -216,6 +223,29 @@ async function resolvePlanId(
   }
   const plan = await store.loadPlan(hint, ownerId);
   return plan ? plan.id : null;
+}
+
+async function resolvePlanId(
+  intents: IntentLookup,
+  store: UnlockStore,
+  ownerId: string,
+  productCode: string,
+  event: Record<string, unknown>,
+  action: 'grant' | 'revoke' | 'regrant',
+): Promise<string | null> {
+  if (action === 'grant') {
+    const claimed = await intents.claim({
+      ownerId,
+      productCode,
+      eventId: typeof event.id === 'string' ? event.id : '',
+      transactionId: textValue(event.transaction_id),
+    });
+    if (claimed) {
+      return claimed;
+    }
+    return planIdFromHint(store, ownerId, event);
+  }
+  return planIdForStoreTransaction(intents, event);
 }
 
 export function revenueCatWebhookResponse(result: WebhookResult): Response {
@@ -233,6 +263,10 @@ export function revenueCatWebhookResponse(result: WebhookResult): Response {
 }
 
 if (import.meta.main) {
+  const activeEnvironments = allowedEnvironments(Deno.env.get('REVENUECAT_ALLOWED_ENVIRONMENTS'));
+  console.info(
+    `revenuecat webhook accepting environments: ${[...activeEnvironments].join(',')}`,
+  );
   const { initFunctionSentry } = await import('../_shared/sentry.ts');
   await initFunctionSentry();
   Deno.serve(async (request) => {
@@ -253,7 +287,7 @@ if (import.meta.main) {
       secret: Deno.env.get('REVENUECAT_WEBHOOK_AUTH') ?? '',
       store: await createUnlockStore(),
       intents: await liveIntentLookup(),
-      allowedEnvironments: allowedEnvironments(Deno.env.get('REVENUECAT_ALLOWED_ENVIRONMENTS')),
+      allowedEnvironments: activeEnvironments,
       nowIso: new Date().toISOString(),
       log: (message) => {
         console.info(message);
@@ -269,45 +303,30 @@ async function liveIntentLookup(): Promise<IntentLookup> {
     Deno.env.get('SUPABASE_URL') ?? '',
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   );
-  const read = async (
-    ownerId: string,
-    productCode: string,
-    consumed: boolean,
-  ): Promise<PurchaseIntent | null> => {
-    let query = client
-      .from('store_purchase_intents')
-      .select('id, plan_id, owner_id, product_code, created_at')
-      .eq('owner_id', ownerId)
-      .eq('product_code', productCode)
-      .order('created_at', { ascending: !consumed })
-      .limit(1);
-    query = consumed ? query.not('consumed_at', 'is', null) : query.is('consumed_at', null);
-    const { data, error } = await query.maybeSingle();
-    if (error) {
-      throw error;
-    }
-    if (!data || typeof data.id !== 'string' || typeof data.plan_id !== 'string') {
-      return null;
-    }
-    return {
-      id: data.id,
-      planId: data.plan_id,
-      ownerId: typeof data.owner_id === 'string' ? data.owner_id : ownerId,
-      productCode,
-    };
-  };
   return {
-    oldestOpen: (ownerId, productCode) => read(ownerId, productCode, false),
-    latestConsumed: (ownerId, productCode) => read(ownerId, productCode, true),
-    async consume(id, eventId) {
-      const { error } = await client
-        .from('store_purchase_intents')
-        .update({ consumed_at: new Date().toISOString(), revenuecat_event_id: eventId })
-        .eq('id', id)
-        .is('consumed_at', null);
+    async claim(input) {
+      const { data, error } = await client.rpc('claim_store_purchase_intent', {
+        p_owner: input.ownerId,
+        p_product: input.productCode,
+        p_event_id: input.eventId,
+        p_transaction_id: input.transactionId,
+      });
       if (error) {
         throw error;
       }
+      return typeof data === 'string' ? data : null;
+    },
+    async planForTransaction(transactionId) {
+      const { data, error } = await client
+        .from('store_purchase_intents')
+        .select('plan_id')
+        .eq('store_transaction_id', transactionId)
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        throw error;
+      }
+      return data && typeof data.plan_id === 'string' ? data.plan_id : null;
     },
   };
 }

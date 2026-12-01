@@ -13,6 +13,7 @@ import {
   selectRevenueCatApiKey,
   shouldSyncStoreUser,
   storePurchaseGate,
+  storeUserMatchesSession,
   type OfferingPackage,
   type StoreActionReason,
   type SubscriptionPurchaseResult,
@@ -182,9 +183,19 @@ async function applyIdentity(userId: string | null): Promise<void> {
     const anonymous = await Purchases.isAnonymous();
     const action = shouldSyncStoreUser(current, userId, anonymous);
     if (action === 'login' && userId) {
-      await Purchases.logIn(userId);
+      try {
+        await Purchases.logIn(userId);
+      } catch {
+        signedInUserId = null;
+        return;
+      }
     } else if (action === 'logout') {
-      await Purchases.logOut();
+      try {
+        await Purchases.logOut();
+      } catch {
+        signedInUserId = null;
+        return;
+      }
     }
     signedInUserId = userId;
   } catch {
@@ -233,17 +244,49 @@ export async function loadStorePrices(): Promise<Partial<Record<PlanProductCode,
   }
 }
 
-async function recordIntent(planId: string, productCode: PlanProductCode): Promise<boolean> {
+async function recordIntent(planId: string, productCode: PlanProductCode): Promise<string | null> {
   if (!supabase) {
-    return false;
+    return null;
   }
   const { data, error } = await supabase.functions.invoke('start-store-purchase', {
     body: { planId, productCode },
   });
   if (error || !data || typeof data !== 'object') {
+    return null;
+  }
+  const intentId = (data as { ok?: boolean; intentId?: unknown }).intentId;
+  return (data as { ok?: boolean }).ok === true && typeof intentId === 'string' ? intentId : null;
+}
+
+async function closeIntent(intentId: string): Promise<void> {
+  if (!supabase) {
+    return;
+  }
+  try {
+    await supabase.functions.invoke('start-store-purchase', {
+      body: { action: 'cancel', intentId },
+    });
+  } catch {
+    // Best effort. A later purchase closes any intent still open for this account.
+  }
+}
+
+async function appUserMatchesSession(loaded: PurchasesModule): Promise<boolean> {
+  if (!supabase) {
     return false;
   }
-  return (data as { ok?: boolean }).ok === true;
+  try {
+    const sessionUserId = (await supabase.auth.getSession()).data.session?.user.id ?? null;
+    const current = await loaded.default.getAppUserID();
+    if (storeUserMatchesSession(current, sessionUserId)) {
+      return true;
+    }
+    await syncRevenueCatUser(sessionUserId);
+    const refreshed = await loaded.default.getAppUserID();
+    return storeUserMatchesSession(refreshed, sessionUserId);
+  } catch {
+    return false;
+  }
 }
 
 export async function purchasePlan(input: {
@@ -258,8 +301,8 @@ export async function purchasePlan(input: {
   if (!loaded) {
     return { ok: false, reason: 'unavailable' };
   }
-  const recorded = await recordIntent(input.planId, input.productCode);
-  if (!recorded) {
+  const intentId = await recordIntent(input.planId, input.productCode);
+  if (!intentId) {
     return { ok: false, reason: 'error' };
   }
   try {
@@ -267,6 +310,7 @@ export async function purchasePlan(input: {
   } catch {
     // The intent row is the plan binding. The attribute is only a hint.
   }
+  let buying = false;
   try {
     const offerings = await loaded.default.getOfferings();
     const available = offerings.current?.availablePackages ?? [];
@@ -285,10 +329,20 @@ export async function purchasePlan(input: {
     if (!selected) {
       return { ok: false, reason: 'unavailable' };
     }
+    const aligned = await appUserMatchesSession(loaded);
+    if (!aligned) {
+      await closeIntent(intentId);
+      return { ok: false, reason: 'error' };
+    }
+    buying = true;
     await loaded.default.purchasePackage(selected.source);
     return { ok: true };
   } catch (error) {
-    return { ok: false, reason: purchaseOutcome(error) };
+    const reason = purchaseOutcome(error);
+    if (buying && (reason === 'cancelled' || reason === 'error')) {
+      await closeIntent(intentId);
+    }
+    return { ok: false, reason };
   }
 }
 
@@ -302,6 +356,10 @@ export async function restorePurchases(): Promise<RestoreResult> {
     return { ok: false, reason: 'unavailable' };
   }
   try {
+    const aligned = await appUserMatchesSession(loaded);
+    if (!aligned) {
+      return { ok: false, reason: 'error' };
+    }
     const info = await loaded.default.restorePurchases();
     return { ok: true, found: customerHasStorePurchase(info) };
   } catch (error) {

@@ -107,11 +107,7 @@ export default function PaywallRoute() {
             setMessageKey(messageKeyForStore(result.reason));
             return;
           }
-          if (!result.found) {
-            setMessageKey('payments.nothingToRestore');
-            return;
-          }
-          waitForServer();
+          setMessageKey('payments.restoreTiedToAccount');
         });
       }}
       storePrices={storePrices}

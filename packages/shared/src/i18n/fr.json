@@ -450,6 +450,7 @@
     "pending": "Le paiement est en attente d'approbation.",
     "alreadyOwned": "Cet achat est déjà lié à un compte. Restaurez les achats ou connectez-vous avec ce compte.",
     "nothingToRestore": "Aucun achat à restaurer pour ce compte.",
+    "restoreTiedToAccount": "Les achats sont liés à votre compte {{appName}}. Connectez-vous avec le compte utilisé pour l'achat.",
     "customerCenterUnavailable": "L'historique d'achats n'est pas disponible sur cet appareil."
   },
   "visualize": {

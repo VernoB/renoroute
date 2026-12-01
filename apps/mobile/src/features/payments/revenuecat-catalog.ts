@@ -65,6 +65,11 @@ export function selectRevenueCatApiKey(input: {
   return null;
 }
 
+/** The store customer must be the Supabase user who is about to pay or restore. */
+export function storeUserMatchesSession(appUserId: string, sessionUserId: string | null): boolean {
+  return sessionUserId !== null && appUserId === sessionUserId;
+}
+
 export function shouldSyncStoreUser(
   currentAppUserId: string | null,
   nextUserId: string | null,

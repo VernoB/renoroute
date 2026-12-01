@@ -137,6 +137,10 @@ Prix de l'énergie utilisés par `packages/shared/src/calc/`. Colonnes : id, fue
 Modèle de dossier par programme : documents, factures, numéros de modèle, échéances, rappels. Colonnes : id, program_id, kind, label_fr, label_en, sort_order, source_url, is_published. Aucune ligne n'est semée : les libellés viennent de Brown, avec une source, pas du code. RenoRoute ne dépose pas les demandes au MVP. L'export PDF du plan, pour l'entrepreneur et le conseiller, est la tâche M5-07.
 **RLS** : lecture authentifiée si la ligne et le programme sont publiés ; écriture admin ; `anon` sans droit.
 
+### 4.17 `store_purchase_intents` (`0015_store_purchase_intents.sql`, non appliquée en production)
+Une tentative d'achat magasin pour un plan. Colonnes : id, owner_id, plan_id, product_code, created_at, consumed_at, closed_at, revenuecat_event_id (unique si non null), store_transaction_id (unique si non null). `start-store-purchase` ferme les intentions ouvertes du propriétaire (`closed_at`) avant d'en insérer une. `claim_store_purchase_intent` (service role seulement, `search_path` vide) rejoue un événement ou une transaction déjà réclamée, sinon verrouille la plus récente intention ouverte des 7 derniers jours (`for update skip locked`) et la consomme. Un remboursement RevenueCat retrouve le plan par `store_transaction_id`, puis par `original_transaction_id`.
+**RLS** : lecture propriétaire/admin ; aucune écriture client. `anon` sans droit.
+
 ## 5. Storage
 | Bucket | Public | Limite | Types | Chemin |
 |---|---|---|---|---|
@@ -160,6 +164,7 @@ Policies : select/insert/delete si le 1er dossier du chemin = `auth.uid()`. Pas 
 | contractors | — | — | R propre | CRUD | tout |
 | leads | — | R propres | R assignés | R | tout |
 | payments | — | R | — | R | tout |
+| store_purchase_intents | — | R | — | R | tout |
 | audit_log | — | — | — | R | tout |
 
 ## 7. Tests RLS (pgTAP, `supabase/tests/`)

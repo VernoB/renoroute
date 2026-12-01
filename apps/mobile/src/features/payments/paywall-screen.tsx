@@ -1,4 +1,10 @@
-import { formatCad, PLAN_PRODUCTS, type AppLocale, type PlanProductCode } from '@renoroute/shared';
+import {
+  BRAND,
+  formatCad,
+  PLAN_PRODUCTS,
+  type AppLocale,
+  type PlanProductCode,
+} from '@renoroute/shared';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text } from 'react-native';
@@ -83,7 +89,9 @@ export function PaywallScreen(props: PaywallScreenProps) {
         </Text>
       )}
       {props.messageKey ? (
-        <Text className="font-inter text-body text-neutral-700">{t(props.messageKey)}</Text>
+        <Text className="font-inter text-body text-neutral-700">
+          {t(props.messageKey, { appName: BRAND.name })}
+        </Text>
       ) : null}
       <Pressable
         accessibilityRole="button"

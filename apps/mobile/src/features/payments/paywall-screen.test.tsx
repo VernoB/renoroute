@@ -18,6 +18,8 @@ const copy = {
     restore: 'Restaurer les achats',
     taxes: 'Taxes en sus. Le taux exact reste à confirmer.',
     refund: 'La politique de remboursement sera affichée avant le paiement réel.',
+    restoreAccount:
+      "Les achats sont liés à votre compte RenoRoute. Connectez-vous avec le compte utilisé pour l'achat.",
   },
   en: {
     title: 'Unlock the full plan',
@@ -30,6 +32,8 @@ const copy = {
     restore: 'Restore purchases',
     taxes: 'Taxes extra. The exact rate is still to be confirmed.',
     refund: 'The refund policy will be shown before a live payment.',
+    restoreAccount:
+      'Purchases are tied to your RenoRoute account. Sign in with the account you used to buy.',
   },
 } as const;
 
@@ -43,7 +47,13 @@ describe('PaywallScreen', () => {
     'uses the website price and checkout label in %s',
     async (locale) => {
       await i18n.changeLanguage(locale);
-      const view = await render(<PaywallScreen channel="web" onPay={() => undefined} />);
+      const view = await render(
+        <PaywallScreen
+          channel="web"
+          messageKey="payments.restoreTiedToAccount"
+          onPay={() => undefined}
+        />,
+      );
       expect(view.getByRole('button', { name: copy[locale].payWeb })).toBeTruthy();
       expect(view.getByText(copy[locale].plan49)).toBeTruthy();
       expect(view.getByText(copy[locale].plan99)).toBeTruthy();
@@ -51,6 +61,7 @@ describe('PaywallScreen', () => {
       expect(view.getByText(formatCad(99, locale))).toBeTruthy();
       expect(view.getByText(copy[locale].taxes)).toBeTruthy();
       expect(view.getByText(copy[locale].refund)).toBeTruthy();
+      expect(view.getByText(copy[locale].restoreAccount)).toBeTruthy();
     },
   );
 

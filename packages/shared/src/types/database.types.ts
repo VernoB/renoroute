@@ -1027,6 +1027,58 @@ export type Database = {
           },
         ];
       };
+      store_purchase_intents: {
+        Row: {
+          closed_at: string | null;
+          consumed_at: string | null;
+          created_at: string;
+          id: string;
+          owner_id: string;
+          plan_id: string;
+          product_code: string;
+          revenuecat_event_id: string | null;
+          store_transaction_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          consumed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          owner_id: string;
+          plan_id: string;
+          product_code: string;
+          revenuecat_event_id?: string | null;
+          store_transaction_id?: string | null;
+        };
+        Update: {
+          closed_at?: string | null;
+          consumed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          plan_id?: string;
+          product_code?: string;
+          revenuecat_event_id?: string | null;
+          store_transaction_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'store_purchase_intents_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'store_purchase_intents_plan_id_fkey';
+            columns: ['plan_id'];
+            isOneToOne: false;
+            referencedRelation: 'plans';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       waitlist: {
         Row: {
           consent_marketing: boolean;
@@ -1095,6 +1147,15 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      claim_store_purchase_intent: {
+        Args: {
+          p_event_id: string;
+          p_owner: string;
+          p_product: string;
+          p_transaction_id: string | null;
+        };
+        Returns: string;
+      };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       recent_action_count: {
         Args: { p_action: string; p_actor: string; p_window: string };

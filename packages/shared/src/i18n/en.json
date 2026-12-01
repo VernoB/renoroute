@@ -450,6 +450,7 @@
     "pending": "Payment is waiting for approval.",
     "alreadyOwned": "This purchase is already tied to an account. Restore purchases or sign in with that account.",
     "nothingToRestore": "There is no purchase to restore for this account.",
+    "restoreTiedToAccount": "Purchases are tied to your {{appName}} account. Sign in with the account you used to buy.",
     "customerCenterUnavailable": "Purchase history is not available on this device."
   },
   "visualize": {
