@@ -1,5 +1,5 @@
 -- Reviewed catalog is present. Trigger helpers are not Data API functions.
--- is_admin stays callable because policies invoke it.
+-- is_admin is executable by authenticated (row policies); not by anon.
 BEGIN;
 SELECT plan(10);
 
@@ -105,9 +105,9 @@ SELECT ok(
 );
 
 SELECT ok(
-  has_function_privilege('anon', 'public.is_admin()', 'execute')
+  NOT has_function_privilege('anon', 'public.is_admin()', 'execute')
   AND has_function_privilege('authenticated', 'public.is_admin()', 'execute'),
-  'is_admin stays executable because row policies call it'
+  'is_admin is executable by authenticated only, not by anon'
 );
 
 SET LOCAL role anon;
