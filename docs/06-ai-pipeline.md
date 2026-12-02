@@ -168,7 +168,7 @@ Relevé du 2026-12-02.
 | Image vers objet (Hunyuan, TRELLIS, Tripo, Meshy) | 0,20 à 0,80 $ US l'objet | Inadapté à une pièce : l'arrière, l'échelle et les ouvertures sont inventés. |
 | `tencent/hy-world-2.1-panorama` | catalogue images | Texte vers panorama, sans la photo de l'utilisateur. |
 | Pièce paramétrique dans l'app | 0 $ d'IA | Retenu. Les quantités viennent des dimensions saisies. |
-| Restyle isométrique optionnel | 1 crédit | Derrière `PLAN3D_RESTYLE_ENABLED`, fermé. |
+| Restyle isométrique optionnel | 2 crédits (remboursés si échec) | Derrière `PLAN3D_RESTYLE_ENABLED`, fermé. |
 
 À revoir si un fournisseur publie une API photo vers 3D à l'échelle d'une pièce, métrique, avec un prix stable.
 

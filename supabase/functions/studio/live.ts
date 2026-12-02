@@ -212,10 +212,10 @@ function createLiveStore(service: Loose, ownerId: string): StudioStore {
       const { data } = await service.from('studio_images').select('*').eq('debit_key', debitKey).maybeSingle();
       return data ? rowFrom(data) : null;
     },
-    async debit(owner, key, imageId) {
+    async debit(owner, key, imageId, amount) {
       const { data, error } = await service.rpc('credit_debit', {
         p_owner: owner,
-        p_amount: 1,
+        p_amount: amount,
         p_key: key,
         p_ref_type: 'studio_image',
         p_ref_id: imageId,

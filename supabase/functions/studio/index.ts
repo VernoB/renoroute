@@ -107,7 +107,7 @@ export type StudioStore = {
     planId?: string | null;
   }) => Promise<StudioImageRow>;
   findByDebitKey: (debitKey: string) => Promise<StudioImageRow | null>;
-  debit: (ownerId: string, key: string, imageId: string) => Promise<{ ok: boolean; balance: number }>;
+  debit: (ownerId: string, key: string, imageId: string, amount: number) => Promise<{ ok: boolean; balance: number }>;
   refund: (imageId: string) => Promise<void>;
   mark: (
     imageId: string,
@@ -347,7 +347,7 @@ async function generateSession(body: Record<string, unknown>, deps: StudioDeps):
       accepted.push({ id: image.id, status: 'pending' });
       continue;
     }
-    const debited = await deps.store.debit(ownerId, debitKey, image.id);
+    const debited = await deps.store.debit(ownerId, debitKey, image.id, STUDIO_IMAGE_CREDITS);
     if (!debited.ok) {
       await deps.store.mark(image.id, { status: 'failed' });
       return { ok: false, reason: 'insufficient_credits' };
@@ -530,6 +530,11 @@ async function speakQuestion(body: Record<string, unknown>, deps: StudioDeps): P
   return saved ? { ok: true, session: saved, speechUrl } : { ok: false, reason: 'error' };
 }
 
+/** Credits charged per studio image. A failed image refunds exactly this amount. */
+export const STUDIO_IMAGE_CREDITS = 1;
+/** Credits charged per AI render of a 3D plan. A failed render refunds exactly this amount. */
+export const PLAN3D_RESTYLE_CREDITS = 2;
+
 const PLAN3D_PROMPT =
   'Keep the geometry, proportions and openings exactly. Render a realistic isometric cutaway of a furnished room using the shown materials. Illustration, not a quote.';
 
@@ -586,7 +591,7 @@ async function restylePlan(body: Record<string, unknown>, deps: StudioDeps): Pro
     }));
   const debited = existing
     ? { ok: true, balance: await deps.store.balance(ownerId) }
-    : await deps.store.debit(ownerId, debitKey, image.id);
+    : await deps.store.debit(ownerId, debitKey, image.id, PLAN3D_RESTYLE_CREDITS);
   if (!debited.ok) {
     await deps.store.mark(image.id, { status: 'failed' });
     return { ok: false, reason: 'insufficient_credits' };
