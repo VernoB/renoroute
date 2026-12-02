@@ -59,6 +59,20 @@ export const exportPayloadSchema = z
     assessments: z.array(z.record(z.string(), z.unknown())),
     plans: z.array(z.record(z.string(), z.unknown())),
     payments: z.array(exportPaymentSchema),
+    studioSessions: z.array(z.record(z.string(), z.unknown())).default([]),
+    studioImages: z.array(z.record(z.string(), z.unknown())).default([]),
+    roomDesigns: z.array(z.record(z.string(), z.unknown())).default([]),
+    creditBalance: z.number().int().nonnegative().nullable().default(null),
+    creditTransactions: z
+      .array(
+        z.object({
+          id: z.string(),
+          delta: z.number().int(),
+          kind: z.string(),
+          createdAt: z.string(),
+        }),
+      )
+      .default([]),
   })
   .strict();
 
@@ -80,6 +94,11 @@ export type RemainingUserRows = {
   plans: number;
   storageObjects: number;
   identifiedPayments: number;
+  studioSessions: number;
+  studioImages: number;
+  roomDesigns: number;
+  creditBalances: number;
+  identifiedCreditTransactions: number;
 };
 
 export function remainingUserRows(
@@ -90,10 +109,16 @@ export function remainingUserRows(
     plans: readonly OwnedRow[];
     storageObjects: readonly OwnedRow[];
     payments: readonly OwnedRow[];
+    studioSessions?: readonly OwnedRow[];
+    studioImages?: readonly OwnedRow[];
+    roomDesigns?: readonly OwnedRow[];
+    creditBalances?: readonly OwnedRow[];
+    creditTransactions?: readonly OwnedRow[];
   },
   userId: string,
 ): RemainingUserRows {
-  const count = (rows: readonly OwnedRow[]) => rows.filter((row) => row.ownerId === userId).length;
+  const count = (rows: readonly OwnedRow[] | undefined) =>
+    (rows ?? []).filter((row) => row.ownerId === userId).length;
   return {
     homes: count(snapshot.homes),
     photos: count(snapshot.photos),
@@ -101,6 +126,11 @@ export function remainingUserRows(
     plans: count(snapshot.plans),
     storageObjects: count(snapshot.storageObjects),
     identifiedPayments: count(snapshot.payments),
+    studioSessions: count(snapshot.studioSessions),
+    studioImages: count(snapshot.studioImages),
+    roomDesigns: count(snapshot.roomDesigns),
+    creditBalances: count(snapshot.creditBalances),
+    identifiedCreditTransactions: count(snapshot.creditTransactions),
   };
 }
 
@@ -111,6 +141,11 @@ export function isAccountGone(left: RemainingUserRows): boolean {
     left.assessments === 0 &&
     left.plans === 0 &&
     left.storageObjects === 0 &&
-    left.identifiedPayments === 0
+    left.identifiedPayments === 0 &&
+    left.studioSessions === 0 &&
+    left.studioImages === 0 &&
+    left.roomDesigns === 0 &&
+    left.creditBalances === 0 &&
+    left.identifiedCreditTransactions === 0
   );
 }

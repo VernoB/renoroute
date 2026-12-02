@@ -11,7 +11,7 @@
     "valueCosts": "Des coûts estimés, en fourchettes",
     "start": "Commencer",
     "alreadyHaveAccount": "J'ai déjà un compte",
-    "notAffiliated": "Non affilié à Énergie NB",
+    "notAffiliated": "Non affilié à un service public d'électricité, à un programme d'efficacité énergétique ni à un gouvernement.",
     "emailLabel": "Courriel",
     "sendCode": "Recevoir un code",
     "sending": "Envoi du code…",
@@ -43,7 +43,8 @@
   "legal": {
     "notAffiliatedNb": "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à Énergie NB.",
     "notAffiliatedNs": "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à Nova Scotia Power.",
-    "notAffiliatedNational": "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à votre fournisseur d'électricité ni à un gouvernement."
+    "notAffiliatedNational": "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à votre fournisseur d'électricité ni à un gouvernement.",
+    "countryUnconfirmed": "pays à confirmer"
   },
   "onboarding": {
     "eyebrow": "Canada · Bilingue",
@@ -212,7 +213,16 @@
     "deleteType": "Tapez SUPPRIMER pour confirmer.",
     "deleteConfirm": "Supprimer définitivement",
     "deleteError": "La suppression a échoué. Réessayez.",
-    "deleteMismatch": "La confirmation ne correspond pas."
+    "deleteMismatch": "La confirmation ne correspond pas.",
+    "generationSound": "Son de fin de génération",
+    "soundOff": "Désactivé",
+    "voiceLanguage": "Langue de la voix",
+    "voiceAuto": "Auto",
+    "tone_1": "Ton 1",
+    "tone_2": "Ton 2",
+    "tone_3": "Ton 3",
+    "tone_4": "Ton 4",
+    "previewSound": "Écouter"
   },
   "intake": {
     "title": "Votre maison",
@@ -313,12 +323,31 @@
     "title": "Note vocale",
     "record": "Enregistrer",
     "stop": "Arrêter",
+    "recording": "Enregistrement",
+    "timerSeconds": "{{count}} s",
+    "uploading": "Envoi de l'enregistrement",
     "transcribing": "Transcription…",
     "transcript": "Texte (modifiable)",
     "delete": "Supprimer la note",
     "tooLong": "Deux minutes maximum.",
+    "tooShort": "L'enregistrement est trop court.",
     "saveError": "La note n'a pas pu être enregistrée. Réessayez.",
-    "permissionDenied": "L'accès au micro est requis pour la note vocale."
+    "error": "L'enregistrement n'a pas pu être transcrit.",
+    "retry": "Réessayer",
+    "deleteRecording": "Supprimer l'enregistrement",
+    "privacy": "L'enregistrement est supprimé après la transcription.",
+    "permissionDenied": "L'accès au micro est requis pour la note vocale.",
+    "aiVoice": "Voix générée par IA",
+    "readAloud": "Lire à voix haute",
+    "stopReading": "Arrêter la lecture",
+    "autoRead": "Lire les questions à voix haute",
+    "permission": {
+      "rationaleTitle": "Microphone",
+      "rationaleBody": "RenoRoute utilise le micro pour que vous puissiez dicter vos notes et décrire votre projet. L'enregistrement est envoyé de façon sécurisée pour être transcrit, puis supprimé.",
+      "allow": "Continuer",
+      "notNow": "Pas maintenant",
+      "deniedBody": "L'accès au micro est fermé. Vous pouvez l'ouvrir dans les réglages du système."
+    }
   },
   "review": {
     "title": "Révision",
@@ -326,7 +355,7 @@
     "missing": "Des renseignements manquent : le plan sera moins précis.",
     "generate": "Générer mon plan",
     "needConsent": "Le consentement IA est requis pour générer un plan.",
-    "disclaimer": "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à Énergie NB.",
+    "disclaimer": "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à un service public d'électricité, à un programme de subventions ni à un gouvernement.",
     "created": "Brouillon enregistré. La génération du plan viendra ensuite.",
     "saveError": "Le brouillon n'a pas pu être enregistré. Réessayez."
   },
@@ -341,6 +370,8 @@
     "unlock": "Débloquer le plan complet",
     "lockedItem": "Mesure {{n}} verrouillée",
     "itemUnavailable": "Cette mesure n'est pas encore disponible.",
+    "itemNotes": "Notes pour cette mesure",
+    "itemNotesPlaceholder": "Matériaux, contraintes ou idées…",
     "rangeUnknown": "Fourchette encore inconnue",
     "confidence": {
       "low": "Confiance faible",
@@ -461,6 +492,94 @@
     "afterLabel": "Illustration de la rénovation possible",
     "loading": "Préparation de l'illustration…",
     "unavailable": "Impossible de montrer un après pour cette photo. Le plan reste disponible.",
-    "disclaimer": "Illustration seulement. Ce n'est pas une photo de travaux terminés ni une évaluation officielle. Non affilié à Énergie NB."
+    "disclaimer": "Illustration seulement. Ce n'est pas une photo de travaux terminés, une soumission ni une évaluation officielle. Non affilié à un service public d'électricité ni à un gouvernement."
+  },
+  "studio": {
+    "entry": "Atelier d'inspiration",
+    "title": "Atelier d'inspiration",
+    "room": "Quelle pièce voulez-vous imaginer?",
+    "rooms": {
+      "kitchen": "Cuisine",
+      "bathroom": "Salle de bain",
+      "livingRoom": "Salon",
+      "bedroom": "Chambre",
+      "exterior": "Extérieur",
+      "other": "Autre pièce"
+    },
+    "photos": "Choisissez une photo déjà enregistrée.",
+    "photoLabel": "Photo {{count}}",
+    "continue": "Continuer",
+    "describeTitle": "Décrivez le changement souhaité",
+    "describePlaceholder": "Par exemple : armoires plus claires, même évier.",
+    "voice": "Dicter une note",
+    "freeAnswer": "Ou tapez une courte réponse",
+    "questionsTitle": "Quelques précisions",
+    "skip": "Passer les questions",
+    "generate": "Générer",
+    "generateMore": "Générer d'autres images",
+    "inspirationCaption": "Image d'inspiration générée par IA. Ce n'est pas une soumission, un devis ni un résultat garanti des travaux.",
+    "loading": "Préparation de l'image…",
+    "failed": "Cette image n'a pas pu être créée.",
+    "refunded": "Remboursée",
+    "noCreditUsed": "Aucun crédit n'a été utilisé.",
+    "select": "Choisir cette image",
+    "selected": "Image choisie",
+    "balance": "{{count}} crédits",
+    "reasons": {
+      "no_consent": "Le consentement pour l'IA est requis.",
+      "rate_limited": "La limite quotidienne est atteinte. Réessayez demain.",
+      "insufficient_credits": "Il ne reste plus de crédits.",
+      "disabled": "L'atelier est désactivé pour le moment.",
+      "error": "Une erreur est survenue. Réessayez.",
+      "temporarily_unavailable": "La génération est temporairement indisponible.",
+      "invalid": "Ces renseignements ne peuvent pas être utilisés.",
+      "forbidden": "Cette séance ne vous appartient pas."
+    }
+  },
+  "credits": {
+    "entry": "Crédits d'images",
+    "title": "Crédits d'images",
+    "balance": "Solde : {{count}}",
+    "history": "Historique",
+    "emptyHistory": "Aucun mouvement pour le moment.",
+    "buy": "Acheter ce forfait",
+    "pending": "Achat en cours de confirmation",
+    "outOfCredits": "Solde à zéro. Choisissez un forfait pour continuer.",
+    "neverExpire": "Les crédits n'expirent pas.",
+    "tiedToAccount": "Votre solde est lié à votre compte.",
+    "pack10Title": "10 images d'inspiration",
+    "pack30Title": "30 images d'inspiration",
+    "notForSale": "Ce forfait n'est pas encore en vente.",
+    "resultSuccess": "Paiement reçu. Le solde se met à jour sous peu.",
+    "resultCancel": "Achat annulé. Aucun crédit n'a été ajouté."
+  },
+  "configurator": {
+    "entry": "Essayer des couleurs",
+    "title": "Configurateur de pièce",
+    "save": "Enregistrer ce design",
+    "saved": "Design enregistré sur cet appareil et dans votre compte.",
+    "saveLimit": "Vous avez atteint la limite de 20 designs.",
+    "disclaimer": "Image d'inspiration. Ce n'est pas une soumission, un devis ni un résultat garanti des travaux."
+  },
+  "plan3d": {
+    "entry": "Voir en 3D",
+    "title": "Plan 3D",
+    "areaEstimate": "Estimation de surface, pas une soumission.",
+    "estimateDisclaimer": "Estimation de surface, pas une soumission.",
+    "fallback": "Plan vu de haut",
+    "length": "Longueur",
+    "width": "Largeur",
+    "height": "Hauteur",
+    "unitCm": "cm",
+    "unitFt": "pi/po",
+    "save": "Enregistrer le plan",
+    "quantities": "Plancher {{floor}} m² · Murs {{wall}} m² · Plafond {{ceiling}} m²",
+    "floorPlanA11y": "Pièce de {{length}} sur {{width}} sur {{height}} centimètres",
+    "export": "Exporter le plan",
+    "exportPng": "Exporter PNG",
+    "exportPdf": "Exporter PDF",
+    "exportDone": "Export prêt.",
+    "exportUnavailable": "L'export n'est pas disponible sur cet appareil.",
+    "disabled": "Le plan 3D est désactivé."
   }
 }

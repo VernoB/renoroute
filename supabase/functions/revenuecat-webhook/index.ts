@@ -1,3 +1,4 @@
+import { isCreditPackCode } from '../../../packages/shared/src/credits/codes.ts';
 import { resolvePlanProduct } from '../../../packages/shared/src/payments/products.ts';
 import { type PaymentEvent } from '../../../packages/shared/src/payments/unlock.ts';
 
@@ -22,6 +23,25 @@ export type IntentLookup = {
   claim: (input: IntentClaim) => Promise<string | null>;
   /** Plan already consumed for this store transaction. Never "latest for the product". */
   planForTransaction: (transactionId: string) => Promise<string | null>;
+};
+
+export type CreditPackLedger = {
+  product: (code: string) => Promise<{ credits: number; isActive: boolean } | null>;
+  grant: (input: {
+    ownerId: string;
+    amount: number;
+    key: string;
+    providerRef: string;
+    productCode: string;
+  }) => Promise<{ applied: boolean }>;
+  revoke: (input: { originalKey: string; revokeKey: string }) => Promise<{ applied: boolean }>;
+  regrant: (input: {
+    ownerId: string;
+    originalKey: string;
+    key: string;
+    providerRef: string;
+    productCode: string;
+  }) => Promise<{ applied: boolean }>;
 };
 
 export type WebhookResult = {
@@ -80,6 +100,34 @@ export function classifyRevenueCatEvent(event: {
   return 'ignore';
 }
 
+/** Credit packs also treat a negative price as a refund. Plan events keep classifyRevenueCatEvent. */
+export function classifyCreditPackEvent(event: {
+  type: string;
+  cancel_reason?: unknown;
+  price?: unknown;
+  price_in_purchased_currency?: unknown;
+}): RevenueCatAction {
+  if (GRANT_TYPES.has(event.type)) {
+    return 'grant';
+  }
+  if (event.type === 'REFUND_REVERSED') {
+    return 'regrant';
+  }
+  if (event.type === 'CANCELLATION') {
+    const price = typeof event.price === 'number' ? event.price : null;
+    const purchased =
+      typeof event.price_in_purchased_currency === 'number' ? event.price_in_purchased_currency : null;
+    if (event.cancel_reason === 'CUSTOMER_SUPPORT' || (price !== null && price < 0) || (purchased !== null && purchased < 0)) {
+      return 'revoke';
+    }
+    return 'ignore';
+  }
+  if (event.type === 'TRANSFER') {
+    return 'transfer';
+  }
+  return 'ignore';
+}
+
 export function resolveRevenueCatUser(event: Record<string, unknown>): 
   | { kind: 'user'; id: string }
   | { kind: 'anonymous' }
@@ -122,6 +170,7 @@ export async function handleRevenueCatWebhook(input: {
   allowedEnvironments: ReadonlySet<string>;
   nowIso: string;
   log?: (message: string) => void;
+  credits?: CreditPackLedger;
 }): Promise<WebhookResult> {
   const log = input.log ?? (() => undefined);
   if (!verifyRevenueCatAuth(input.authHeader, input.secret)) {
@@ -142,6 +191,10 @@ export async function handleRevenueCatWebhook(input: {
   if (!input.allowedEnvironments.has(environment)) {
     return ignored(log, 'revenuecat webhook ignored environment');
   }
+  const productCode = typeof record.product_id === 'string' ? record.product_id : '';
+  if (isCreditPackCode(productCode)) {
+    return handleCreditPack(record, productCode, input.credits, input.nowIso, log);
+  }
   const action = classifyRevenueCatEvent({
     type: record.type,
     cancel_reason: record.cancel_reason,
@@ -159,7 +212,6 @@ export async function handleRevenueCatWebhook(input: {
   if (user.kind === 'missing') {
     return ignored(log, 'revenuecat webhook ignored customer');
   }
-  const productCode = typeof record.product_id === 'string' ? record.product_id : '';
   if (!resolvePlanProduct({ productCode })) {
     return ignored(log, 'revenuecat webhook ignored product');
   }
@@ -183,6 +235,94 @@ export async function handleRevenueCatWebhook(input: {
       return ignored(log, 'revenuecat webhook ignored plan');
     }
     return { ok: true, status: 200, replayed: result.replayed };
+  } catch {
+    return { ok: false, status: 500 };
+  }
+}
+
+async function handleCreditPack(
+  record: Record<string, unknown>,
+  productCode: string,
+  ledger: CreditPackLedger | undefined,
+  _nowIso: string,
+  log: (message: string) => void,
+): Promise<WebhookResult> {
+  const action = classifyCreditPackEvent({
+    type: String(record.type),
+    cancel_reason: record.cancel_reason,
+    price: record.price,
+    price_in_purchased_currency: record.price_in_purchased_currency,
+  });
+  if (action === 'transfer' || action === 'ignore') {
+    return action === 'transfer'
+      ? ignored(log, 'revenuecat webhook ignored transfer')
+      : { ok: true, status: 200 };
+  }
+  const user = resolveRevenueCatUser(record);
+  if (user.kind === 'anonymous') {
+    return ignored(log, 'revenuecat webhook ignored anonymous customer');
+  }
+  if (user.kind === 'missing') {
+    return ignored(log, 'revenuecat webhook ignored customer');
+  }
+  if (!ledger) {
+    return ignored(log, 'revenuecat webhook ignored credit pack');
+  }
+  const product = await ledger.product(productCode);
+  if (!product) {
+    return ignored(log, 'revenuecat webhook ignored credit pack');
+  }
+  if (!product.isActive) {
+    log('revenuecat credit pack inactive; store charge still credits the ledger');
+  }
+  const transactionId = textValue(record.transaction_id);
+  const originalId = textValue(record.original_transaction_id) ?? transactionId;
+  const grantKey = `rc:${originalId ?? String(record.id)}`;
+  const eventKey = transactionId ? `rc:${transactionId}` : `rc:${String(record.id)}`;
+  const quantity =
+    typeof record.quantity === 'number' && Number.isFinite(record.quantity) && record.quantity > 0
+      ? Math.floor(record.quantity)
+      : 1;
+  try {
+    if (action === 'grant') {
+      const granted = await ledger.grant({
+        ownerId: user.id,
+        amount: product.credits * quantity,
+        key: eventKey,
+        providerRef: transactionId ?? String(record.id),
+        productCode,
+      });
+      return { ok: true, status: 200, replayed: !granted.applied };
+    }
+    if (action === 'revoke') {
+      const candidates = [transactionId, originalId]
+        .filter((value): value is string => typeof value === 'string' && value.length > 0)
+        .filter((value, index, all) => all.indexOf(value) === index)
+        .map((value) => `rc:${value}`);
+      let applied = false;
+      for (const originalKey of candidates) {
+        const revoked = await ledger.revoke({
+          originalKey,
+          revokeKey: `rc_revoke:${String(record.id)}:${originalKey}`,
+        });
+        if (revoked.applied) {
+          applied = true;
+          break;
+        }
+      }
+      if (!applied) {
+        log('revoke_unmatched');
+      }
+      return { ok: true, status: 200 };
+    }
+    const restored = await ledger.regrant({
+      ownerId: user.id,
+      originalKey: grantKey,
+      key: `rc_regrant:${String(record.id)}`,
+      providerRef: transactionId ?? String(record.id),
+      productCode,
+    });
+    return { ok: true, status: 200, replayed: !restored.applied };
   } catch {
     return { ok: false, status: 500 };
   }
@@ -287,6 +427,7 @@ if (import.meta.main) {
       secret: Deno.env.get('REVENUECAT_WEBHOOK_AUTH') ?? '',
       store: await createUnlockStore(),
       intents: await liveIntentLookup(),
+      credits: await liveCreditLedger(),
       allowedEnvironments: activeEnvironments,
       nowIso: new Date().toISOString(),
       log: (message) => {
@@ -327,6 +468,76 @@ async function liveIntentLookup(): Promise<IntentLookup> {
         throw error;
       }
       return data && typeof data.plan_id === 'string' ? data.plan_id : null;
+    },
+  };
+}
+
+async function liveCreditLedger(): Promise<CreditPackLedger> {
+  const { createClient } = await import('npm:@supabase/supabase-js@2');
+  const client = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+  );
+  return {
+    async product(code) {
+      const { data, error } = await client
+        .from('credit_products')
+        .select('credits, is_active')
+        .eq('product_code', code)
+        .maybeSingle();
+      if (error || !data || typeof data.credits !== 'number') {
+        return null;
+      }
+      return { credits: data.credits, isActive: data.is_active === true };
+    },
+    async grant(input) {
+      const { data, error } = await client.rpc('credit_grant', {
+        p_owner: input.ownerId,
+        p_amount: input.amount,
+        p_kind: 'pack_purchase',
+        p_key: input.key,
+        p_ref_type: 'credit_pack',
+        p_ref_id: input.productCode,
+        p_provider: 'revenuecat',
+        p_provider_ref: input.providerRef,
+        p_product: input.productCode,
+        p_amount_cents: null,
+        p_currency: 'cad',
+        p_metadata: {},
+      });
+      if (error) {
+        throw error;
+      }
+      const row = Array.isArray(data) ? (data[0] as { applied?: boolean } | undefined) : (data as { applied?: boolean } | null);
+      return { applied: row?.applied === true };
+    },
+    async revoke(input) {
+      const { data, error } = await client.rpc('credit_revoke_purchase', {
+        p_original_key: input.originalKey,
+        p_revoke_key: input.revokeKey,
+        p_fraction: 1,
+        p_kind: 'pack_revoke',
+      });
+      if (error) {
+        throw error;
+      }
+      const row = Array.isArray(data) ? (data[0] as { applied?: boolean } | undefined) : (data as { applied?: boolean } | null);
+      return { applied: row?.applied === true };
+    },
+    async regrant(input) {
+      const { data, error } = await client.rpc('credit_regrant', {
+        p_owner: input.ownerId,
+        p_original_key: input.originalKey,
+        p_key: input.key,
+        p_provider: 'revenuecat',
+        p_provider_ref: input.providerRef,
+        p_product: input.productCode,
+      });
+      if (error) {
+        throw error;
+      }
+      const row = Array.isArray(data) ? (data[0] as { applied?: boolean } | undefined) : (data as { applied?: boolean } | null);
+      return { applied: row?.applied === true };
     },
   };
 }

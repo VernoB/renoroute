@@ -1,7 +1,13 @@
 import { photoObservationSchema } from '../../../packages/shared/src/ai/photo-observation.ts';
 import { OPENROUTER_AUTO_MODEL } from '../../../packages/shared/src/ai/tasks.ts';
 
-import { generateImage, generateStructured, generateText, OPENROUTER_CHAT_URL } from './ai-client.ts';
+import {
+  generateImage,
+  generateStructured,
+  generateText,
+  OPENROUTER_CHAT_URL,
+  OPENROUTER_IMAGE_URL,
+} from './ai-client.ts';
 
 const env = { AI_API_KEY: 'replace-me', AI_GENERATION_ENABLED: 'true' };
 
@@ -82,14 +88,8 @@ Deno.test('generateImage returns unavailable when no image is in the reply', asy
   const result = await generateImage({
     task: 'image_preview',
     env,
-    messages: [{ role: 'user', content: 'after' }],
-    fetchImpl: () =>
-      Promise.resolve(
-        jsonResponse({
-          model: 'openrouter/auto',
-          choices: [{ message: { content: 'I cannot draw that' } }],
-        }),
-      ),
+    prompt: 'after',
+    fetchImpl: () => Promise.resolve(jsonResponse({ data: [{}] })),
   });
   if (result.ok || result.reason !== 'model_unavailable') {
     throw new Error('missing image should be model_unavailable');
@@ -121,12 +121,11 @@ Deno.test('generateText sends Auto Router for transcribe and returns text', asyn
   if (url !== OPENROUTER_CHAT_URL) {
     throw new Error('did not call OpenRouter');
   }
-  if (payload.model !== OPENROUTER_AUTO_MODEL) {
-    throw new Error('did not use Auto Router');
+  if (payload.model !== 'mistralai/voxtral-small-transcribe-3-0') {
+    throw new Error('did not use the pinned transcription model');
   }
-  const plugin = (payload.plugins as { id?: string; cost_tier?: string }[] | undefined)?.[0];
-  if (plugin?.id !== 'auto-router' || plugin.cost_tier !== 'low') {
-    throw new Error('did not ask Auto Router for a low-cost transcribe model');
+  if (payload.plugins) {
+    throw new Error('transcription must not use the Auto Router');
   }
   if (result.text !== 'furnace is old' || result.costUsd !== 0.002) {
     throw new Error('did not return the transcript text');
@@ -147,31 +146,73 @@ Deno.test('generateText is off when the kill switch is set', async () => {
   }
 });
 
-Deno.test('generateImage reads a data URL from the reply', async () => {
+Deno.test('generateImage calls the Images API with the pinned model', async () => {
+  let url = '';
   const result = await generateImage({
     task: 'image_preview',
     env,
-    messages: [{ role: 'user', content: 'after' }],
-    fetchImpl: (_input, init) => {
-      const body = JSON.parse(init.body) as { plugins?: { id?: string }[] };
-      if (body.plugins?.[0]?.id !== 'auto-router') {
+    prompt: 'after',
+    referenceDataUrl: 'data:image/jpeg;base64,abc',
+    fetchImpl: (input, init) => {
+      url = input;
+      const body = JSON.parse(init.body) as { model?: string; quality?: string; provider?: { only?: string[] } };
+      if (body.model !== 'openai/gpt-image-2.5-sunburst' || body.quality !== 'high' || body.provider?.only?.[0] !== 'openai') {
+        return Promise.resolve(jsonResponse({}, 500));
+      }
+      return Promise.resolve(jsonResponse({ data: [{ b64_json: 'abc', media_type: 'image/jpeg' }], usage: { cost: 0.045 } }));
+    },
+  });
+  if (!result.ok || url !== OPENROUTER_IMAGE_URL || result.imageDataUrl !== 'data:image/jpeg;base64,abc') {
+    throw new Error('did not extract the after image');
+  }
+});
+
+Deno.test('generateImage falls back only on 5xx or timeout, not on 402/403', async () => {
+  let calls = 0;
+  const billing = await generateImage({
+    task: 'image_preview',
+    env,
+    prompt: 'after',
+    fetchImpl: () => {
+      calls += 1;
+      return Promise.resolve(jsonResponse({}, 402));
+    },
+  });
+  if (billing.ok || billing.reason !== 'billing' || calls !== 1) {
+    throw new Error('402 must not fall back');
+  }
+  calls = 0;
+  const models: string[] = [];
+  const recovered = await generateImage({
+    task: 'image_preview',
+    env,
+    prompt: 'after',
+    fetchImpl: (_url, init) => {
+      calls += 1;
+      const body = JSON.parse(init.body) as { model?: string };
+      models.push(body.model ?? '');
+      if (calls === 1) {
         return Promise.resolve(jsonResponse({}, 500));
       }
       return Promise.resolve(
-        jsonResponse({
-          model: 'google/gemini-2.5-flash-image',
-          choices: [
-            {
-              message: {
-                images: [{ image_url: { url: 'data:image/png;base64,abc' } }],
-              },
-            },
-          ],
-        }),
+        jsonResponse({ data: [{ b64_json: 'abc', media_type: 'image/jpeg' }], usage: { cost: 0.04 } }),
       );
     },
   });
-  if (!result.ok || result.imageDataUrl !== 'data:image/png;base64,abc') {
-    throw new Error('did not extract the after image');
+  if (!recovered.ok || calls !== 2 || models[0] === models[1]) {
+    throw new Error('5xx must fall back to the secondary model');
+  }
+});
+
+Deno.test('generateImage estimates cost when usage.cost is missing', async () => {
+  const result = await generateImage({
+    task: 'image_preview',
+    env,
+    prompt: 'after',
+    fetchImpl: () =>
+      Promise.resolve(jsonResponse({ data: [{ b64_json: 'abc', media_type: 'image/jpeg' }] })),
+  });
+  if (!result.ok || result.costUsd !== 0.065) {
+    throw new Error(`expected estimate 0.065, got ${JSON.stringify(result)}`);
   }
 });

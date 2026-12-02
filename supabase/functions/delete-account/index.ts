@@ -10,6 +10,7 @@ export type DeleteAccountStore = {
   listStorage: (ownerId: string) => Promise<string[]>;
   removeStorage: (paths: readonly string[]) => Promise<void>;
   anonymizePayments: (ownerId: string) => Promise<void>;
+  anonymizeCredits?: (ownerId: string) => Promise<void>;
   deleteUser: (ownerId: string) => Promise<void>;
   remaining: (ownerId: string) => Promise<RemainingUserRows>;
 };
@@ -33,6 +34,7 @@ export async function deleteAccount(
   const paths = await store.listStorage(ownerId);
   await store.removeStorage(paths);
   await store.anonymizePayments(ownerId);
+  await store.anonymizeCredits?.(ownerId);
   await store.deleteUser(ownerId);
   const left = await store.remaining(ownerId);
   return isAccountGone(left) ? { ok: true } : { ok: false, reason: 'incomplete' };
@@ -107,37 +109,61 @@ type LooseClient = {
 function createDeleteStore(service: LooseClient, ownerId: string): DeleteAccountStore {
   return {
     async listStorage() {
-      const photos = await listOwned(service, 'home_photos', ownerId);
-      return photos.flatMap((row) => (typeof row.storage_path === 'string' ? [row.storage_path] : []));
+      const [photos, renders] = await Promise.all([
+        listOwned(service, 'home_photos', ownerId),
+        listOwned(service, 'studio_images', ownerId),
+      ]);
+      return [...photos, ...renders].flatMap((row) =>
+        typeof row.storage_path === 'string' ? [row.storage_path] : [],
+      );
     },
     async removeStorage(paths) {
       if (paths.length === 0) {
         return;
       }
-      await service.storage.from('home-photos').remove([...paths]);
+      const names = [...paths];
+      await service.storage.from('home-photos').remove(names);
+      await service.storage.from('studio-renders').remove(names);
+      await service.storage.from('voice-notes').remove(names);
     },
     async anonymizePayments() {
       await service.from('payments').update({ owner_id: null }).eq('owner_id', ownerId);
+    },
+    async anonymizeCredits() {
+      await service.from('credit_transactions').update({ owner_id: null }).eq('owner_id', ownerId);
     },
     async deleteUser() {
       await service.auth.admin.deleteUser(ownerId);
     },
     async remaining() {
-      const [homes, photos, assessments, plans, payments] = await Promise.all([
-        listOwned(service, 'homes', ownerId),
-        listOwned(service, 'home_photos', ownerId),
-        listOwned(service, 'assessments', ownerId),
-        listOwned(service, 'plans', ownerId),
-        listOwned(service, 'payments', ownerId),
-      ]);
+      const [homes, photos, assessments, plans, payments, sessions, images, designs, balances, credits] =
+        await Promise.all([
+          listOwned(service, 'homes', ownerId),
+          listOwned(service, 'home_photos', ownerId),
+          listOwned(service, 'assessments', ownerId),
+          listOwned(service, 'plans', ownerId),
+          listOwned(service, 'payments', ownerId),
+          listOwned(service, 'studio_sessions', ownerId),
+          listOwned(service, 'studio_images', ownerId),
+          listOwned(service, 'room_designs', ownerId),
+          listOwned(service, 'credit_balances', ownerId),
+          listOwned(service, 'credit_transactions', ownerId),
+        ]);
       return remainingUserRows(
         {
           homes: homes.map(() => ({ ownerId })),
           photos: photos.map(() => ({ ownerId })),
           assessments: assessments.map(() => ({ ownerId })),
           plans: plans.map(() => ({ ownerId })),
-          storageObjects: photos.map(() => ({ ownerId })),
+          storageObjects: [...photos, ...images].map(() => ({ ownerId })),
           payments: payments.map((row) => ({
+            ownerId: typeof row.owner_id === 'string' ? row.owner_id : null,
+          })),
+          studioSessions: sessions.map(() => ({ ownerId })),
+          studioImages: images.map(() => ({ ownerId })),
+          roomDesigns: designs.map(() => ({ ownerId })),
+          creditBalances: balances.map(() => ({ ownerId })),
+          creditTransactions: credits.map((row) => ({
             ownerId: typeof row.owner_id === 'string' ? row.owner_id : null,
           })),
         },

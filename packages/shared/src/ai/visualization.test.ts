@@ -8,21 +8,19 @@ import {
   visualizationPrompt,
 } from './visualization.ts';
 
-const imageDataUrl = 'data:image/jpeg;base64,aGVsbG8=';
-
-test('accepts a jpeg data URL and a short measure hint', () => {
+test('accepts a stored photo id and a short measure hint', () => {
   const parsed = parseVisualizationInput({
     locale: 'fr',
-    imageDataUrl,
+    photoId: '11111111-1111-4111-8111-111111111111',
     measureHint: 'attic insulation',
   });
   assert.equal(parsed.ok, true);
 });
 
-test('rejects a non-image payload', () => {
+test('rejects a client image payload', () => {
   const parsed = parseVisualizationInput({
     locale: 'en',
-    imageDataUrl: 'https://example.com/photo.jpg',
+    imageDataUrl: 'data:image/jpeg;base64,aGVsbG8=',
   });
   assert.equal(parsed.ok, false);
 });
@@ -49,7 +47,7 @@ test('unavailable results never include an after image', () => {
 });
 
 test('the prompt asks for an illustration of the same house', () => {
-  const text = visualizationPrompt({ locale: 'en', imageDataUrl, measureHint: 'windows' });
+  const text = visualizationPrompt({ locale: 'en', measureHint: 'windows' });
   assert.match(text, /illustration only/);
   assert.match(text, /windows/);
   assert.doesNotMatch(text, /NB Power|Énergie NB/);

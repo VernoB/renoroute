@@ -1,6 +1,10 @@
+import { isCreditPackCode } from '../../../packages/shared/src/credits/codes.ts';
+import en from '../../../packages/shared/src/i18n/en.json' with { type: 'json' };
+import fr from '../../../packages/shared/src/i18n/fr.json' with { type: 'json' };
 import {
   resolveCheckoutUrls,
   stripeKeyMode,
+  webCreditCheckoutUrls,
 } from '../../../packages/shared/src/payments/channel.ts';
 import {
   checkoutLocale,
@@ -37,6 +41,14 @@ export type StripeCheckoutClient = {
     successUrl: string;
     cancelUrl: string;
   }) => Promise<{ id: string; url: string }>;
+  createCreditSession?: (input: {
+    ownerId: string;
+    productCode: string;
+    productName: string;
+    amountCents: number;
+    successUrl: string;
+    cancelUrl: string;
+  }) => Promise<{ id: string; url: string }>;
 };
 
 export type CreateCheckoutOk = {
@@ -47,7 +59,7 @@ export type CreateCheckoutOk = {
 
 export type CreateCheckoutErr = {
   ok: false;
-  reason: 'forbidden' | 'already_paid' | 'invalid' | 'error';
+  reason: 'forbidden' | 'already_paid' | 'invalid' | 'error' | 'not_for_sale';
 };
 
 export type CreateCheckoutResult = CreateCheckoutOk | CreateCheckoutErr;
@@ -59,6 +71,56 @@ export type CreateCheckoutEnv = {
   APP_ENV?: string;
 };
 
+export type CreditPackRow = {
+  credits: number;
+  amountCents: number | null;
+  isActive: boolean;
+};
+
+export async function createCreditCheckout(
+  input: { productCode: unknown; returnOrigin?: unknown; locale?: unknown; platform?: unknown },
+  ownerId: string,
+  loadPack: (code: string) => Promise<CreditPackRow | null>,
+  stripe: StripeCheckoutClient,
+  env: CreateCheckoutEnv,
+): Promise<CreateCheckoutResult> {
+  if (input.platform === 'ios' || input.platform === 'android') {
+    return { ok: false, reason: 'invalid' };
+  }
+  if (!isCreditPackCode(input.productCode) || !stripe.createCreditSession) {
+    return { ok: false, reason: 'invalid' };
+  }
+  const pack = await loadPack(input.productCode);
+  if (!pack || !pack.isActive || pack.amountCents === null) {
+    return { ok: false, reason: 'not_for_sale' };
+  }
+  if (stripeKeyMode(env.STRIPE_SECRET_KEY) === 'refused') {
+    return { ok: false, reason: 'error' };
+  }
+  if (typeof input.returnOrigin !== 'string') {
+    return { ok: false, reason: 'invalid' };
+  }
+  const urls = webCreditCheckoutUrls(input.returnOrigin);
+  if (!urls) {
+    return { ok: false, reason: 'invalid' };
+  }
+  const locale = checkoutLocale(input.locale);
+  const names = locale === 'en' ? en.credits : fr.credits;
+  try {
+    const session = await stripe.createCreditSession({
+      ownerId,
+      productCode: input.productCode,
+      productName: input.productCode === 'renoroute_credits_30' ? names.pack30Title : names.pack10Title,
+      amountCents: pack.amountCents,
+      successUrl: urls.successUrl,
+      cancelUrl: urls.cancelUrl,
+    });
+    return { ok: true, url: session.url, sessionId: session.id };
+  } catch {
+    return { ok: false, reason: 'error' };
+  }
+}
+
 export function mockStripeCheckoutClient(
   session: { id: string; url: string } = {
     id: 'cs_test_mock',
@@ -67,6 +129,9 @@ export function mockStripeCheckoutClient(
 ): StripeCheckoutClient {
   return {
     async createSession() {
+      return session;
+    },
+    async createCreditSession() {
       return session;
     },
   };
@@ -81,6 +146,9 @@ export function stripeClientFromEnv(
   if (mode === 'refused' || (mode === 'missing' && hosted)) {
     return {
       async createSession() {
+        throw new Error(mode === 'refused' ? 'stripe_live_refused' : 'stripe_unconfigured');
+      },
+      async createCreditSession() {
         throw new Error(mode === 'refused' ? 'stripe_live_refused' : 'stripe_unconfigured');
       },
     };
@@ -103,6 +171,35 @@ export function stripeClientFromEnv(
           client_reference_id: input.planId,
           'metadata[owner_id]': input.ownerId,
           'metadata[product_code]': input.productCode,
+          'line_items[0][quantity]': '1',
+          'line_items[0][price_data][currency]': 'cad',
+          'line_items[0][price_data][unit_amount]': String(input.amountCents),
+          'line_items[0][price_data][product_data][name]': input.productName,
+        }),
+      });
+      if (!response.ok) {
+        throw new Error('stripe_session_failed');
+      }
+      const body = (await response.json()) as { id?: string; url?: string };
+      if (!body.id || !body.url) {
+        throw new Error('stripe_session_invalid');
+      }
+      return { id: body.id, url: body.url };
+    },
+    async createCreditSession(input) {
+      const response = await fetchFn('https://api.stripe.com/v1/checkout/sessions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.STRIPE_SECRET_KEY ?? ''}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          mode: 'payment',
+          success_url: input.successUrl,
+          cancel_url: input.cancelUrl,
+          'metadata[owner_id]': input.ownerId,
+          'metadata[product_code]': input.productCode,
+          'metadata[kind]': 'credits',
           'line_items[0][quantity]': '1',
           'line_items[0][price_data][currency]': 'cad',
           'line_items[0][price_data][unit_amount]': String(input.amountCents),
@@ -197,9 +294,11 @@ export function createCheckoutResponse(result: CreateCheckoutResult): Response {
         ? 401
         : result.reason === 'already_paid'
           ? 409
-          : result.reason === 'invalid'
+          :       result.reason === 'invalid'
             ? 400
-            : 500;
+            : result.reason === 'not_for_sale'
+              ? 409
+              : 500;
   return Response.json(result, { status });
 }
 
@@ -236,6 +335,34 @@ async function serveCreateCheckout(request: Request, body: unknown): Promise<Cre
     return { ok: false, reason: 'forbidden' };
   }
   const payload = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+  if (payload.kind === 'credits') {
+    return createCreditCheckout(
+      {
+        productCode: payload.productCode,
+        returnOrigin: payload.returnOrigin,
+        locale: payload.locale,
+        platform: payload.platform,
+      },
+      user.id,
+      async (code) => {
+        const { data } = await service
+          .from('credit_products')
+          .select('credits, amount_cents, is_active')
+          .eq('product_code', code)
+          .maybeSingle();
+        if (!data || typeof data.credits !== 'number') {
+          return null;
+        }
+        return {
+          credits: data.credits,
+          amountCents: typeof data.amount_cents === 'number' ? data.amount_cents : null,
+          isActive: data.is_active === true,
+        };
+      },
+      stripeClientFromEnv(Deno.env.toObject()),
+      Deno.env.toObject(),
+    );
+  }
   return createCheckoutSession(
     {
       planId: payload.planId,
