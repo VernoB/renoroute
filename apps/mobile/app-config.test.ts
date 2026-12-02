@@ -26,6 +26,19 @@ test('Expo config reads product identifiers from BRAND', () => {
   assert.equal(config.scheme, BRAND.scheme);
   assert.equal(config.ios?.bundleIdentifier, BRAND.iosBundleId);
   assert.equal(config.ios?.supportsTablet, false);
+  assert.equal(config.ios?.infoPlist?.CFBundleAllowMixedLocalizations, true);
+  const audio = config.plugins?.find(
+    (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-audio',
+  );
+  if (Array.isArray(audio)) {
+    const options = audio[1] as {
+      microphonePermission?: string;
+      enableBackgroundRecording?: boolean;
+    };
+    assert.match(options.microphonePermission ?? '', /microphone/i);
+    assert.equal(options.microphonePermission?.includes('a besoin du microphone'), false);
+    assert.equal(options.enableBackgroundRecording, false);
+  }
   assert.equal(config.android?.package, BRAND.androidPackage);
   assert.equal(config.extra?.eas?.projectId, EAS_PROJECT_ID);
   assert.equal(config.android?.adaptiveIcon?.backgroundColor, colors.primary[700]);

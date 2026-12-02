@@ -32,6 +32,6 @@ describe('BeforeAfterCard', () => {
         'An after image could not be shown for this photo. The plan is still available.',
       ),
     ).toBeTruthy();
-    expect(screen.getByText(/Not affiliated with NB Power/)).toBeTruthy();
+    expect(screen.getByText(/Not affiliated with any electric utility/)).toBeTruthy();
   });
 });

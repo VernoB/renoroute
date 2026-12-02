@@ -1,4 +1,11 @@
-import { SUPPORTED_LOCALES, type AppLocale } from '@renoroute/shared';
+import {
+  GENERATION_SOUNDS,
+  SUPPORTED_LOCALES,
+  VOICE_LANGUAGES,
+  type AppLocale,
+  type GenerationSound,
+  type VoiceLanguagePreference,
+} from '@renoroute/shared';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -18,6 +25,11 @@ export function AccountScreen({
   onOpenTerms,
   onManageSubscription,
   noticeKey,
+  voiceLanguage,
+  generationSound,
+  onChangeVoiceLanguage,
+  onChangeGenerationSound,
+  onPreviewGenerationSound,
 }: {
   locale: AppLocale;
   marketing: boolean;
@@ -34,6 +46,11 @@ export function AccountScreen({
   onOpenTerms: () => void;
   onManageSubscription?: () => void;
   noticeKey?: string | null;
+  voiceLanguage?: VoiceLanguagePreference;
+  generationSound?: GenerationSound;
+  onChangeVoiceLanguage?: (value: VoiceLanguagePreference) => void;
+  onChangeGenerationSound?: (value: GenerationSound) => void;
+  onPreviewGenerationSound?: (value: Exclude<GenerationSound, 'off'>) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -110,6 +127,79 @@ export function AccountScreen({
           onPress={onManageSubscription}
           testID="account-manage-subscription"
         />
+      ) : null}
+      {onChangeVoiceLanguage && voiceLanguage ? (
+        <View className="gap-2">
+          <Text className="font-display-semibold text-h2 text-neutral-900">
+            {t('account.voiceLanguage')}
+          </Text>
+          <View className="flex-row gap-2">
+            {VOICE_LANGUAGES.map((code) => (
+              <Pressable
+                key={code}
+                accessibilityRole="button"
+                accessibilityState={{ selected: voiceLanguage === code }}
+                className={`min-h-[44px] flex-1 items-center justify-center rounded-lg px-2 ${
+                  voiceLanguage === code ? 'bg-primary-700' : 'bg-surface'
+                }`}
+                onPress={() => onChangeVoiceLanguage(code)}
+                testID={`account-voice-${code}`}
+              >
+                <Text
+                  className={`font-inter-semibold text-body ${
+                    voiceLanguage === code ? 'text-white' : 'text-neutral-900'
+                  }`}
+                >
+                  {code === 'auto' ? t('account.voiceAuto') : t(`locale.${code}`)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+      {onChangeGenerationSound && generationSound ? (
+        <View className="gap-2">
+          <Text className="font-display-semibold text-h2 text-neutral-900">
+            {t('account.generationSound')}
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {GENERATION_SOUNDS.map((code) => (
+              <View key={code} className="flex-row items-center gap-1">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={code === 'off' ? t('account.soundOff') : t(`account.${code}`)}
+                  accessibilityState={{ selected: generationSound === code }}
+                  className={`min-h-[44px] items-center justify-center rounded-lg px-3 ${
+                    generationSound === code ? 'bg-primary-700' : 'bg-surface'
+                  }`}
+                  onPress={() => onChangeGenerationSound(code)}
+                  testID={`account-sound-${code}`}
+                >
+                  <Text
+                    className={`font-inter-semibold text-body ${
+                      generationSound === code ? 'text-white' : 'text-neutral-900'
+                    }`}
+                  >
+                    {code === 'off' ? t('account.soundOff') : t(`account.${code}`)}
+                  </Text>
+                </Pressable>
+                {onPreviewGenerationSound && generationSound !== 'off' && code !== 'off' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('account.previewSound')}
+                    className="min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-surface px-2"
+                    onPress={() => onPreviewGenerationSound(code)}
+                    testID={`account-sound-preview-${code}`}
+                  >
+                    <Text className="font-inter-semibold text-caption text-neutral-900">
+                      {t('account.previewSound')}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        </View>
       ) : null}
       {noticeKey ? (
         <Text className="font-inter text-body text-neutral-700">{t(noticeKey)}</Text>

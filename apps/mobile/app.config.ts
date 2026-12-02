@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import type { ExpoConfig } from 'expo/config';
 
 import { BRAND } from '@renoroute/shared/config/brand';
@@ -25,6 +29,15 @@ export function normalizeWebBaseUrl(value: string | undefined): string | undefin
   return stripped.length > 0 ? stripped : undefined;
 }
 
+function microphonePermission(): string {
+  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), 'locales', 'en.json');
+  const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
+    ios?: { NSMicrophoneUsageDescription?: string };
+    NSMicrophoneUsageDescription?: string;
+  };
+  return parsed.ios?.NSMicrophoneUsageDescription ?? parsed.NSMicrophoneUsageDescription ?? '';
+}
+
 export function buildExpoConfig(env: PublicEnv): ExpoConfig {
   const plugins: NonNullable<ExpoConfig['plugins']> = [
     'expo-router',
@@ -47,9 +60,11 @@ export function buildExpoConfig(env: PublicEnv): ExpoConfig {
     [
       'expo-audio',
       {
-        microphonePermission: `${BRAND.name} a besoin du micro pour la note vocale. ${BRAND.name} needs the microphone for the voice note.`,
+        microphonePermission: microphonePermission(),
+        enableBackgroundRecording: false,
       },
     ],
+    'expo-notifications',
   ];
   if (env.SENTRY_ORG && env.SENTRY_PROJECT) {
     plugins.push([
@@ -70,10 +85,12 @@ export function buildExpoConfig(env: PublicEnv): ExpoConfig {
       supportsTablet: false,
       icon: './assets/images/icon.png',
       infoPlist: {
+        CFBundleAllowMixedLocalizations: true,
         CFBundleDisplayName: BRAND.name,
         CFBundleName: BRAND.name,
       },
-    },
+      locales: { fr: './locales/fr.json', en: './locales/en.json' },
+    } as ExpoConfig['ios'],
     android: {
       package: BRAND.androidPackage,
       adaptiveIcon: {

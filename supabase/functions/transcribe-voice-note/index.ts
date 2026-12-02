@@ -1,14 +1,12 @@
-import {
-  parseTranscribeInput,
-  type TranscribeInput,
-} from '../../../packages/shared/src/ai/transcription.ts';
 import { canGeneratePlan } from '../../../packages/shared/src/consent/plan-consent.ts';
-import { generateText, type FetchLike } from '../_shared/ai-client.ts';
 import {
-  TRANSCRIBE_PROMPT_VERSION,
-  TRANSCRIBE_SYSTEM_PROMPT,
-  transcribeUserPrompt,
-} from '../_shared/prompts/transcribe_v1.ts';
+  MAX_VOICE_SECONDS,
+  parseTranscribeInput,
+} from '../../../packages/shared/src/ai/transcription.ts';
+import { transcribeAudio, type FetchLike } from '../_shared/ai-client.ts';
+
+const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
+const TRANSCRIBE_DAILY_LIMIT = 20;
 
 export type TranscribeVoiceNoteOk = {
   ok: true;
@@ -18,15 +16,41 @@ export type TranscribeVoiceNoteOk = {
 
 export type TranscribeVoiceNoteErr = {
   ok: false;
-  reason: 'no_consent' | 'too_long' | 'invalid' | 'disabled' | 'error';
+  reason:
+    | 'no_consent'
+    | 'too_long'
+    | 'invalid'
+    | 'disabled'
+    | 'error'
+    | 'rate_limited'
+    | 'temporarily_unavailable';
 };
 
 export type TranscribeVoiceNoteResult = TranscribeVoiceNoteOk | TranscribeVoiceNoteErr;
 
+export type TranscribeAudio = {
+  base64: string;
+  format: string;
+  byteLength: number;
+};
+
+export type TranscribeStore = {
+  recentCount: (ownerId: string) => Promise<number>;
+  spendTodayUsd: () => Promise<number>;
+  record: (
+    ownerId: string,
+    usage?: { seconds: number | null; cost: number | null; kind: 'stt' },
+  ) => Promise<void>;
+  download: (ownerId: string, storagePath: string) => Promise<TranscribeAudio | null>;
+  remove: (storagePath: string) => Promise<boolean>;
+};
+
 export type TranscribeVoiceNoteDeps = {
   env: Record<string, string | undefined>;
   consentAiAt: string | null;
+  ownerId?: string | null;
   fetchImpl?: FetchLike;
+  store?: TranscribeStore;
 };
 
 export function transcribeVoiceNoteHeaders(): HeadersInit {
@@ -44,75 +68,72 @@ export async function transcribeVoiceNote(
   if (!parsed.ok) {
     return { ok: false, reason: parsed.reason };
   }
-  return completeTranscribe(parsed.value, body, deps);
-}
-
-async function completeTranscribe(
-  input: TranscribeInput,
-  body: unknown,
-  deps: TranscribeVoiceNoteDeps,
-): Promise<TranscribeVoiceNoteResult> {
-  const generated = await generateText({
-    task: 'transcribe',
-    env: deps.env,
-    fetchImpl: deps.fetchImpl,
-    messages: transcribeMessages(input),
-  });
+  if (parsed.value.durationSeconds > MAX_VOICE_SECONDS) {
+    return { ok: false, reason: 'too_long' };
+  }
+  const ownerId = deps.ownerId ?? null;
+  const storagePath = typeof body === 'object' && body !== null && 'storagePath' in body
+    ? (body as { storagePath?: unknown }).storagePath
+    : undefined;
+  if (!ownerId || typeof storagePath !== 'string' || !storagePath.startsWith(`${ownerId}/`)) {
+    return { ok: false, reason: 'invalid' };
+  }
+  if (!deps.store) {
+    return { ok: false, reason: 'invalid' };
+  }
+  const limit = numberEnv(
+    deps.env,
+    deps.env.TRANSCRIBE_DAILY_LIMIT ? 'TRANSCRIBE_DAILY_LIMIT' : 'STUDIO_TRANSCRIBE_PER_DAY',
+    TRANSCRIBE_DAILY_LIMIT,
+  );
+  const recent = await deps.store.recentCount(ownerId);
+  if (recent >= limit) {
+    return { ok: false, reason: 'rate_limited' };
+  }
+  const audio = await deps.store.download(ownerId, storagePath);
+  if (!audio || audio.byteLength === 0 || audio.byteLength > MAX_AUDIO_BYTES || audio.base64.trim().length === 0) {
+    return { ok: false, reason: 'invalid' };
+  }
+  const budget = numberEnv(deps.env, 'AI_STT_DAILY_BUDGET_USD', 2);
+  const spent = await deps.store.spendTodayUsd();
+  if (spent >= budget) {
+    return { ok: false, reason: 'temporarily_unavailable' };
+  }
+  let generated: Awaited<ReturnType<typeof transcribeAudio>> = { ok: false, reason: 'http_error' };
+  let deleted = false;
+  try {
+    generated = await transcribeAudio({
+      audioBase64: audio.base64,
+      format: audio.format,
+      language: parsed.value.locale,
+      env: deps.env,
+      fetchImpl: deps.fetchImpl,
+    });
+  } finally {
+    deleted = await deps.store.remove(storagePath);
+  }
   if (!generated.ok) {
     return { ok: false, reason: generated.reason === 'disabled' ? 'disabled' : 'error' };
   }
-  return { ok: true, transcript: generated.text, audioDeleted: deleteAfterTranscribe(body) };
+  await deps.store.record(ownerId, {
+    seconds: generated.seconds,
+    cost: generated.costUsd,
+    kind: 'stt',
+  });
+  return { ok: true, transcript: generated.text, audioDeleted: deleted };
 }
 
-function transcribeMessages(input: TranscribeInput) {
-  return [
-    { role: 'system' as const, content: TRANSCRIBE_SYSTEM_PROMPT },
-    {
-      role: 'user' as const,
-      content: `${transcribeUserPrompt(input.locale, input.durationSeconds)} [${TRANSCRIBE_PROMPT_VERSION}]`,
-    },
-  ];
+function numberEnv(env: Record<string, string | undefined>, name: string, fallback: number): number {
+  const raw = env[name];
+  if (raw === undefined || raw.trim() === '') {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
 export function transcribeVoiceNoteResponse(result: TranscribeVoiceNoteResult): Response {
   return Response.json(result, { headers: transcribeVoiceNoteHeaders() });
-}
-
-function deleteAfterTranscribe(body: unknown): boolean {
-  if (typeof body !== 'object' || body === null || !('deleteAfterTranscribe' in body)) {
-    return true;
-  }
-  return (body as { deleteAfterTranscribe?: unknown }).deleteAfterTranscribe !== false;
-}
-
-async function serveTranscribeVoiceNote(
-  request: Request,
-  body: unknown,
-): Promise<TranscribeVoiceNoteResult> {
-  const { createClient } = await import('npm:@supabase/supabase-js@2');
-  const { userFromAuthHeader } = await import('../_shared/jwt-user.ts');
-  const url = Deno.env.get('SUPABASE_URL') ?? '';
-  const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-  const authHeader = request.headers.get('Authorization');
-  const userClient = createClient(url, anon, {
-    global: { headers: authHeader ? { Authorization: authHeader } : {} },
-  });
-  const user = await userFromAuthHeader(authHeader, async () => {
-    const { data } = await userClient.auth.getUser();
-    return data.user ? { id: data.user.id } : null;
-  });
-  if (!user) {
-    return { ok: false, reason: 'no_consent' };
-  }
-  const { data: profile } = await userClient
-    .from('profiles')
-    .select('consent_ai_at')
-    .eq('id', user.id)
-    .maybeSingle();
-  return transcribeVoiceNote(body, {
-    env: Deno.env.toObject(),
-    consentAiAt: typeof profile?.consent_ai_at === 'string' ? profile.consent_ai_at : null,
-  });
 }
 
 if (import.meta.main) {
@@ -125,7 +146,7 @@ if (import.meta.main) {
     } catch {
       return transcribeVoiceNoteResponse({ ok: false, reason: 'invalid' });
     }
-    const result = await serveTranscribeVoiceNote(request, body);
-    return transcribeVoiceNoteResponse(result);
+    const { serveTranscribe } = await import('./live.ts');
+    return transcribeVoiceNoteResponse(await serveTranscribe(request, body));
   });
 }

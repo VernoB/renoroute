@@ -5,14 +5,32 @@ import {
   visualizationPrompt,
   type VisualizationResult,
 } from '../../../packages/shared/src/ai/visualization.ts';
+import { jpegBytesFromDataUrl, jpegHasGps } from '../../../packages/shared/src/photos/jpeg-exif.ts';
+import { isAiGenerationEnabled } from '../../../packages/shared/src/ai/tasks.ts';
 import { generateImage, type FetchLike } from '../_shared/ai-client.ts';
 import { VISUALIZE_PROMPT_VERSION, VISUALIZE_SYSTEM_PROMPT } from '../_shared/prompts/visualize_v1.ts';
+
+export type VisualizePhoto = { id: string; ownerId: string; imageDataUrl: string };
+
+export type VisualizeStore = {
+  loadPhoto: (photoId: string, ownerId: string) => Promise<VisualizePhoto | null>;
+  recentCount: (ownerId: string) => Promise<number>;
+  record: (ownerId: string) => Promise<void>;
+  debit: (ownerId: string, key: string) => Promise<{ ok: boolean }>;
+  refund: (key: string) => Promise<void>;
+};
 
 export type VisualizeDeps = {
   env: Record<string, string | undefined>;
   consentAiAt: string | null;
   fetchImpl?: FetchLike;
+  store?: VisualizeStore;
 };
+
+function creditsOn(env: Record<string, string | undefined>): boolean {
+  const raw = env.CREDITS_ENABLED;
+  return raw !== undefined && raw.trim() !== '' && raw.trim() !== '0' && raw.trim().toLowerCase() !== 'false';
+}
 
 export function visualizeRenovationHeaders(): HeadersInit {
   return { 'Content-Type': 'application/json' };
@@ -25,21 +43,42 @@ export async function handleVisualizeRequest(
   if (!deps.userId) {
     return unavailableVisualization('no_consent');
   }
-  return visualizeRenovation(body, deps);
+  return visualizeRenovation(body, deps, deps.userId);
 }
 
 export async function visualizeRenovation(
   body: unknown,
   deps: VisualizeDeps,
+  ownerId: string | null = null,
 ): Promise<VisualizationResult> {
-  if (!shouldAttemptVisualization({ env: deps.env, consentAiAt: deps.consentAiAt })) {
-    return unavailableVisualization(deps.consentAiAt ? 'disabled' : 'no_consent');
+  if (!shouldAttemptVisualization({ env: deps.env, consentAiAt: deps.consentAiAt }) || !creditsOn(deps.env)) {
+    return unavailableVisualization(deps.consentAiAt && isAiGenerationEnabled(deps.env) ? 'disabled' : deps.consentAiAt ? 'disabled' : 'no_consent');
   }
-  const parsed = parseVisualizationInput(body);
-  if (!parsed.ok) {
+  if (body && typeof body === 'object' && 'imageDataUrl' in body) {
     return unavailableVisualization('invalid_image');
   }
-
+  const parsed = parseVisualizationInput(body);
+  if (!parsed.ok || !ownerId || !deps.store) {
+    return unavailableVisualization('invalid_image');
+  }
+  const recent = await deps.store.recentCount(ownerId);
+  if (recent >= 30) {
+    return { ...unavailableVisualization('error'), reason: 'rate_limited' };
+  }
+  const photo = await deps.store.loadPhoto(parsed.value.photoId, ownerId);
+  if (!photo || photo.ownerId !== ownerId) {
+    return unavailableVisualization('invalid_image');
+  }
+  const jpeg = jpegBytesFromDataUrl(photo.imageDataUrl);
+  if (jpeg !== null && jpegHasGps(jpeg)) {
+    return unavailableVisualization('invalid_image');
+  }
+  const debitKey = `visualize:${ownerId}:${parsed.value.photoId}:${Date.now()}`;
+  const debited = await deps.store.debit(ownerId, debitKey);
+  if (!debited.ok) {
+    return { ...unavailableVisualization('error'), reason: 'insufficient_credits' };
+  }
+  await deps.store.record(ownerId);
   const image = await generateImage({
     task: 'image_preview',
     env: deps.env,
@@ -50,18 +89,14 @@ export async function visualizeRenovation(
         role: 'user',
         content: [
           { type: 'text', text: `${visualizationPrompt(parsed.value)} [${VISUALIZE_PROMPT_VERSION}]` },
-          { type: 'image_url', image_url: { url: parsed.value.imageDataUrl } },
+          { type: 'image_url', image_url: { url: photo.imageDataUrl } },
         ],
       },
     ],
   });
-
   if (!image.ok) {
-    return unavailableVisualization(
-      image.reason === 'model_unavailable' || image.reason === 'disabled'
-        ? image.reason
-        : 'error',
-    );
+    await deps.store.refund(debitKey);
+    return unavailableVisualization(image.reason === 'model_unavailable' || image.reason === 'disabled' ? image.reason : 'error');
   }
   return {
     schema_version: 1,
@@ -87,39 +122,7 @@ if (import.meta.main) {
     } catch {
       return visualizeRenovationResponse(unavailableVisualization('invalid_image'));
     }
-    const result = await serveVisualizeRenovation(request, body);
-    return visualizeRenovationResponse(result);
-  });
-}
-
-async function serveVisualizeRenovation(request: Request, body: unknown): Promise<VisualizationResult> {
-  const { createClient } = await import('npm:@supabase/supabase-js@2');
-  const { userFromAuthHeader } = await import('../_shared/jwt-user.ts');
-  const url = Deno.env.get('SUPABASE_URL') ?? '';
-  const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-  const authHeader = request.headers.get('Authorization');
-  const userClient = createClient(url, anon, {
-    global: { headers: authHeader ? { Authorization: authHeader } : {} },
-  });
-  const user = await userFromAuthHeader(authHeader, async () => {
-    const { data } = await userClient.auth.getUser();
-    return data.user ? { id: data.user.id } : null;
-  });
-  if (!user) {
-    return handleVisualizeRequest(body, {
-      env: Deno.env.toObject(),
-      consentAiAt: null,
-      userId: null,
-    });
-  }
-  const { data: profile } = await userClient
-    .from('profiles')
-    .select('consent_ai_at')
-    .eq('id', user.id)
-    .maybeSingle();
-  return handleVisualizeRequest(body, {
-    env: Deno.env.toObject(),
-    userId: user.id,
-    consentAiAt: typeof profile?.consent_ai_at === 'string' ? profile.consent_ai_at : null,
+    const { serveVisualize } = await import('./live.ts');
+    return visualizeRenovationResponse(await serveVisualize(request, body));
   });
 }

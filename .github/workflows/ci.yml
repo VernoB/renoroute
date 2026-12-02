@@ -27,6 +27,8 @@ jobs:
           deno-version: 2.9.7
       - name: Install
         run: corepack pnpm install --frozen-lockfile
+      - name: Marker ratchet
+        run: node --experimental-strip-types scripts/check-no-todo.ts
       - name: Lint
         run: corepack pnpm lint
       - name: Typecheck

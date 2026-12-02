@@ -3,15 +3,9 @@ import { z } from 'zod';
 import { canGeneratePlan } from '../consent/plan-consent.ts';
 import { isImagePreviewEnabled, type AiEnv } from './tasks.ts';
 
-const IMAGE_DATA_URL = /^data:image\/(jpeg|jpg|png|webp);base64,/i;
-const MAX_IMAGE_DATA_URL_CHARS = 6_000_000;
-
 export const visualizationInputSchema = z.object({
   locale: z.enum(['fr', 'en']),
-  imageDataUrl: z
-    .string()
-    .max(MAX_IMAGE_DATA_URL_CHARS)
-    .refine((value) => IMAGE_DATA_URL.test(value), 'unsupported_image'),
+  photoId: z.string().uuid(),
   measureHint: z.string().trim().max(80).optional(),
 });
 
@@ -23,7 +17,17 @@ export const visualizationResultSchema = z.object({
   afterImageDataUrl: z.string().nullable(),
   model: z.string().nullable(),
   costUsd: z.number().nonnegative().nullable(),
-  reason: z.enum(['ok', 'disabled', 'model_unavailable', 'invalid_image', 'no_consent', 'error']),
+  reason: z.enum([
+    'ok',
+    'disabled',
+    'model_unavailable',
+    'invalid_image',
+    'no_consent',
+    'error',
+    'insufficient_credits',
+    'rate_limited',
+    'temporarily_unavailable',
+  ]),
 });
 
 export type VisualizationResult = z.infer<typeof visualizationResultSchema>;
@@ -58,7 +62,9 @@ export function unavailableVisualization(
   };
 }
 
-export function visualizationPrompt(input: VisualizationInput): string {
+export function visualizationPrompt(
+  input: Pick<VisualizationInput, 'locale' | 'measureHint'>,
+): string {
   const measure = input.measureHint ?? 'energy efficiency upgrades that are visible';
   return [
     'Create a realistic after photo of the same home from the same camera angle.',

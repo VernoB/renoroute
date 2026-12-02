@@ -1,10 +1,11 @@
 import { parseCreateAssessment, type AppLocale, type HomeInput } from '@renoroute/shared';
 import { useRouter } from 'expo-router';
-import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { loadAccountSettings } from '@/features/account/account-client';
 import { ReviewScreen } from '@/features/review/review-screen';
-import { VoiceNoteRecorder } from '@/features/voice/voice-note-recorder';
+import { DictationButton } from '@/features/voice/dictation-button';
 import {
   currentUserId,
   loadConsentAiAt,
@@ -22,6 +23,7 @@ export default function ReviewRoute() {
   const [homeId, setHomeId] = useState<string | null>(null);
   const [photoCount, setPhotoCount] = useState(0);
   const [consentAiAt, setConsentAiAt] = useState<string | null>(null);
+  const [voiceLanguage, setVoiceLanguage] = useState<'auto' | 'fr' | 'en'>('auto');
   const [transcript, setTranscript] = useState('');
   const [message, setMessage] = useState<string | null>(null);
 
@@ -31,8 +33,13 @@ export default function ReviewRoute() {
       if (!userId) {
         return;
       }
-      const [loaded, consent] = await Promise.all([loadFirstHome(userId), loadConsentAiAt(userId)]);
+      const [loaded, consent, settings] = await Promise.all([
+        loadFirstHome(userId),
+        loadConsentAiAt(userId),
+        loadAccountSettings(),
+      ]);
       setConsentAiAt(consent);
+      setVoiceLanguage(settings.voiceLanguage);
       if (!loaded) {
         return;
       }
@@ -46,16 +53,11 @@ export default function ReviewRoute() {
     <ReviewScreen
       consentAiAt={consentAiAt}
       footer={
-        <VoiceNoteRecorder
-          onRecorded={(note) => {
-            void transcribeNote(locale, note.durationSeconds).then((text) => {
-              if (text) {
-                setTranscript(text);
-              }
-            });
-          }}
-          onTranscriptChange={setTranscript}
-          transcript={transcript}
+        <DictationButton
+          appLocale={locale}
+          currentText={transcript}
+          onTranscript={setTranscript}
+          voiceLanguage={voiceLanguage}
         />
       }
       home={home}
@@ -78,26 +80,6 @@ export default function ReviewRoute() {
       photoCount={photoCount}
     />
   );
-}
-
-async function transcribeNote(locale: AppLocale, durationSeconds: number): Promise<string | null> {
-  if (!supabase) {
-    return null;
-  }
-  const { data } = await supabase.functions.invoke('transcribe-voice-note', {
-    body: { locale, durationSeconds, deleteAfterTranscribe: true },
-  });
-  if (
-    data &&
-    typeof data === 'object' &&
-    'ok' in data &&
-    data.ok === true &&
-    'transcript' in data
-  ) {
-    const transcript = (data as { transcript: unknown }).transcript;
-    return typeof transcript === 'string' ? transcript : null;
-  }
-  return null;
 }
 
 async function createDraft(

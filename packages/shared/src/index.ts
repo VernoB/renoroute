@@ -243,8 +243,60 @@ export {
   resolveCheckoutUrls,
   stripeKeyMode,
   webCheckoutUrls,
+  webCreditCheckoutUrls,
   type StripeKeyMode,
 } from './payments/channel.ts';
+export { CREDIT_PACK_CODES, isCreditPackCode, type CreditPackCode } from './credits/codes.ts';
+export { creditMarginCheck, pricePerCreditUsd } from './credits/margin.ts';
+export type { ConfiguratorCatalog } from './credits/schemas.ts';
+export { pollCreditBalance } from './credits/poll.ts';
+export { configuratorCatalog, defaultSelections, optionById } from './configurator/catalog.ts';
+export {
+  buildRoomModel,
+  formatArea,
+  roomQuantities,
+  type PlanSurface,
+  type RoomModel,
+  type RoomQuantities,
+} from './plan3d/geometry.ts';
+export {
+  cmToFeetInches,
+  feetInchesToCm,
+  parseRoomPlan,
+  roomPlanSchema,
+  type RoomPlanInput,
+} from './plan3d/schema.ts';
+
+export {
+  GENERATION_SOUNDS,
+  isGenerationSound,
+  shouldPlayGenerationSound,
+  toneWav,
+  type GenerationSound,
+} from './sound/generation-sound.ts';
+export {
+  isVoiceLanguage,
+  resolveVoiceLanguage,
+  ttsVoice,
+  VOICE_LANGUAGES,
+  type VoiceLanguagePreference,
+} from './voice/language.ts';
+export {
+  appendTranscript,
+  reduceDictation,
+  resolveVoiceLocale,
+  type DictationEvent,
+  type DictationPhase,
+} from './voice/dictation.ts';
+export {
+  advanceToQuestions,
+  chooseRoom,
+  initialStudioMachine,
+  setBrief,
+  setImageCount,
+  showResults,
+  skipQuestions,
+} from './studio/machine.ts';
 export { entitlementFromUnlockedAt, type Entitlement } from './payments/entitlement.ts';
 export {
   authRedirectUrls,
@@ -266,6 +318,7 @@ export {
   type PaymentEvent,
   type UnlockPlanItem,
 } from './payments/unlock.ts';
+export { readFunctionError } from './payments/function-error.ts';
 export {
   evaluateEligibility,
   type EligibilityHome,

@@ -17,7 +17,7 @@ const copy = {
     continue: 'Continuer vers les photos',
     airSealing: "Étanchéisation à l'air",
     disclaimer:
-      "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à Énergie NB.",
+      "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à un service public d'électricité, à un programme de subventions ni à un gouvernement.",
     unlock: 'Débloquer le plan complet',
   },
   en: {
@@ -28,7 +28,8 @@ const copy = {
     empty: 'Ranges will appear once reference costs are verified.',
     continue: 'Continue to photos',
     airSealing: 'Air sealing',
-    disclaimer: 'This plan is not an official energy evaluation. Not affiliated with NB Power.',
+    disclaimer:
+      'This plan is not an official energy evaluation. Not affiliated with any electric utility, rebate program or government.',
     unlock: 'Unlock the full plan',
   },
 } as const;

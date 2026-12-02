@@ -1,5 +1,19 @@
+import {
+  IMAGE_FALLBACK_SLUG,
+  IMAGE_PRIMARY_SLUG,
+  imageModelSlug,
+  transcribeModelSlug,
+} from './models.ts';
+
 /** AI work the server can ask OpenRouter to route. */
-export const AI_TASKS = ['vision_observe', 'plan_write', 'image_preview', 'transcribe'] as const;
+export const AI_TASKS = [
+  'vision_observe',
+  'plan_write',
+  'image_preview',
+  'transcribe',
+  'studio_questions',
+  'studio_compose',
+] as const;
 
 export type AiTask = (typeof AI_TASKS)[number];
 
@@ -14,16 +28,8 @@ export type AutoRouterPlugin = {
   cost_tier: AutoCostTier;
 };
 
-/**
- * Image-capable slugs the Auto Router may choose among.
- * TODO(verify): confirm slugs on https://openrouter.ai/api/v1/models?output_modalities=image
- */
-export const IMAGE_PREVIEW_ALLOWED_MODELS = [
-  'google/gemini-2.5-flash-image',
-  'google/gemini-2.5-flash-image-preview',
-  'black-forest-labs/flux.2-flex',
-  'openai/gpt-5-image-mini',
-] as const;
+/** Pinned image-edit slugs. Image, speech, and transcription do not use openrouter/auto. */
+export const IMAGE_PREVIEW_ALLOWED_MODELS = [IMAGE_PRIMARY_SLUG, IMAGE_FALLBACK_SLUG] as const;
 
 /** Families OpenRouter may pick from. Wildcards stay current as new slugs appear. */
 export const TASK_AUTO_ROUTES: Record<AiTask, AutoRouterPlugin> = {
@@ -47,6 +53,16 @@ export const TASK_AUTO_ROUTES: Record<AiTask, AutoRouterPlugin> = {
     allowed_models: ['openai/*', 'google/*'],
     cost_tier: 'low',
   },
+  studio_questions: {
+    id: 'auto-router',
+    allowed_models: ['anthropic/*', 'openai/*', 'google/*'],
+    cost_tier: 'low',
+  },
+  studio_compose: {
+    id: 'auto-router',
+    allowed_models: ['anthropic/*', 'openai/*', 'google/*'],
+    cost_tier: 'low',
+  },
 };
 
 export const TASK_MODEL_ENV: Record<AiTask, string> = {
@@ -54,6 +70,8 @@ export const TASK_MODEL_ENV: Record<AiTask, string> = {
   plan_write: 'AI_PLAN_MODEL',
   image_preview: 'AI_IMAGE_MODEL',
   transcribe: 'AI_TRANSCRIBE_MODEL',
+  studio_questions: 'AI_STUDIO_QUESTIONS_MODEL',
+  studio_compose: 'AI_STUDIO_COMPOSE_MODEL',
 };
 
 export type AiEnv = Record<string, string | undefined>;
@@ -78,9 +96,22 @@ function pinnedModel(value: string | undefined): string | null {
   return trimmed;
 }
 
-/** Always Auto Router unless a real slug is set in secrets. */
+/** Text tasks stay on Auto Router. Image and speech use the pinned slugs. */
 export function selectModel(task: AiTask, env: AiEnv = {}): string {
-  return pinnedModel(env[TASK_MODEL_ENV[task]]) ?? OPENROUTER_AUTO_MODEL;
+  if (task === 'image_preview') {
+    return imageModelSlug(env, 'primary');
+  }
+  if (task === 'transcribe') {
+    return transcribeModelSlug(env, 'primary');
+  }
+  const pinned = pinnedModel(env[TASK_MODEL_ENV[task]]);
+  if (pinned) {
+    return pinned;
+  }
+  if (task === 'studio_questions' || task === 'studio_compose') {
+    return pinnedModel(env.AI_PLAN_MODEL) ?? OPENROUTER_AUTO_MODEL;
+  }
+  return OPENROUTER_AUTO_MODEL;
 }
 
 /** Sent with every Auto request so OpenRouter picks the best model for that task. */

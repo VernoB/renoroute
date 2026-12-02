@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSMicrophoneUsageDescription": "RenoRoute uses the microphone so you can dictate notes and describe your project. The recording is sent securely to be transcribed, then deleted."
+  }
+}

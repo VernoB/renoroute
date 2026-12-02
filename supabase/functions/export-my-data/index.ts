@@ -12,6 +12,11 @@ export type ExportStore = {
   assessments: (ownerId: string) => Promise<ExportPayload['assessments']>;
   plans: (ownerId: string) => Promise<ExportPayload['plans']>;
   payments: (ownerId: string) => Promise<ExportPayload['payments']>;
+  studioSessions?: (ownerId: string) => Promise<ExportPayload['studioSessions']>;
+  studioImages?: (ownerId: string) => Promise<ExportPayload['studioImages']>;
+  roomDesigns?: (ownerId: string) => Promise<ExportPayload['roomDesigns']>;
+  creditBalance?: (ownerId: string) => Promise<number | null>;
+  creditTransactions?: (ownerId: string) => Promise<ExportPayload['creditTransactions']>;
 };
 
 export type ExportMyDataResult =
@@ -45,6 +50,11 @@ export async function exportMyData(
     assessments: await store.assessments(ownerId),
     plans: await store.plans(ownerId),
     payments: await store.payments(ownerId),
+    studioSessions: store.studioSessions ? await store.studioSessions(ownerId) : [],
+    studioImages: store.studioImages ? await store.studioImages(ownerId) : [],
+    roomDesigns: store.roomDesigns ? await store.roomDesigns(ownerId) : [],
+    creditBalance: store.creditBalance ? await store.creditBalance(ownerId) : null,
+    creditTransactions: store.creditTransactions ? await store.creditTransactions(ownerId) : [],
   };
   const parsed = parseExportPayload(raw);
   return parsed.ok ? { ok: true, payload: parsed.value } : { ok: false, reason: 'invalid' };
@@ -153,6 +163,35 @@ function createExportStore(userClient: LooseClient, service: LooseClient, ownerI
     },
     async plans() {
       return listRows(userClient, 'plans', ownerId);
+    },
+    async studioSessions() {
+      return listRows(userClient, 'studio_sessions', ownerId);
+    },
+    async studioImages() {
+      return listRows(userClient, 'studio_images', ownerId);
+    },
+    async roomDesigns() {
+      return listRows(userClient, 'room_designs', ownerId);
+    },
+    async creditBalance() {
+      const { data } = await userClient.from('credit_balances').select('balance').eq('owner_id', ownerId).maybeSingle();
+      return typeof data?.balance === 'number' ? data.balance : null;
+    },
+    async creditTransactions() {
+      const rows = await listRows(userClient, 'credit_transactions', ownerId);
+      return rows.flatMap((row) => {
+        if (typeof row.id !== 'string' || typeof row.delta !== 'number' || typeof row.kind !== 'string') {
+          return [];
+        }
+        return [
+          {
+            id: row.id,
+            delta: row.delta,
+            kind: row.kind,
+            createdAt: typeof row.created_at === 'string' ? row.created_at : '',
+          },
+        ];
+      });
     },
     async payments() {
       const rows = await listRows(userClient, 'payments', ownerId);

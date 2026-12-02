@@ -16,6 +16,7 @@ export type Database = {
           model_info: Json | null;
           owner_id: string;
           status: Database['public']['Enums']['assessment_status'];
+          studio_session_id: string | null;
           submitted_at: string | null;
           transcript: string | null;
           voice_note_path: string | null;
@@ -33,6 +34,7 @@ export type Database = {
           model_info?: Json | null;
           owner_id: string;
           status?: Database['public']['Enums']['assessment_status'];
+          studio_session_id?: string | null;
           submitted_at?: string | null;
           transcript?: string | null;
           voice_note_path?: string | null;
@@ -49,6 +51,7 @@ export type Database = {
           model_info?: Json | null;
           owner_id?: string;
           status?: Database['public']['Enums']['assessment_status'];
+          studio_session_id?: string | null;
           submitted_at?: string | null;
           transcript?: string | null;
           voice_note_path?: string | null;
@@ -66,6 +69,13 @@ export type Database = {
             columns: ['owner_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'assessments_studio_session_id_fkey';
+            columns: ['studio_session_id'];
+            isOneToOne: false;
+            referencedRelation: 'studio_sessions';
             referencedColumns: ['id'];
           },
         ];
@@ -191,6 +201,137 @@ export type Database = {
           province?: string;
         };
         Relationships: [];
+      };
+      credit_balances: {
+        Row: {
+          balance: number;
+          owner_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          balance?: number;
+          owner_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          balance?: number;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'credit_balances_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      credit_config: {
+        Row: {
+          int_value: number;
+          key: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          int_value: number;
+          key: string;
+          updated_at?: string;
+        };
+        Update: {
+          int_value?: number;
+          key?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      credit_products: {
+        Row: {
+          amount_cents: number | null;
+          credits: number;
+          currency: string;
+          is_active: boolean;
+          product_code: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents?: number | null;
+          credits: number;
+          currency?: string;
+          is_active?: boolean;
+          product_code: string;
+        };
+        Update: {
+          amount_cents?: number | null;
+          credits?: number;
+          currency?: string;
+          is_active?: boolean;
+          product_code?: string;
+        };
+        Relationships: [];
+      };
+      credit_transactions: {
+        Row: {
+          amount_cents: number | null;
+          created_at: string;
+          currency: string | null;
+          delta: number;
+          id: string;
+          idempotency_key: string;
+          kind: string;
+          metadata: NonNullable<Json>;
+          owner_id: string | null;
+          product_code: string | null;
+          provider: string | null;
+          provider_ref: string | null;
+          ref_id: string | null;
+          ref_type: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents?: number | null;
+          created_at?: string;
+          currency?: string | null;
+          delta: number;
+          id?: string;
+          idempotency_key: string;
+          kind: string;
+          metadata?: NonNullable<Json>;
+          owner_id?: string | null;
+          product_code?: string | null;
+          provider?: string | null;
+          provider_ref?: string | null;
+          ref_id?: string | null;
+          ref_type?: string | null;
+        };
+        Update: {
+          amount_cents?: number | null;
+          created_at?: string;
+          currency?: string | null;
+          delta?: number;
+          id?: string;
+          idempotency_key?: string;
+          kind?: string;
+          metadata?: NonNullable<Json>;
+          owner_id?: string | null;
+          product_code?: string | null;
+          provider?: string | null;
+          provider_ref?: string | null;
+          ref_id?: string | null;
+          ref_type?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'credit_transactions_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       energy_prices: {
         Row: {
@@ -767,6 +908,7 @@ export type Database = {
           consent_terms_version: string | null;
           created_at: string;
           full_name: string | null;
+          generation_sound: string;
           id: string;
           phone: string | null;
           postal_code_fsa: string | null;
@@ -774,6 +916,7 @@ export type Database = {
           province: string | null;
           role: Database['public']['Enums']['user_role'];
           updated_at: string;
+          voice_language: string;
         };
         ComputedFields: never;
         Insert: {
@@ -783,6 +926,7 @@ export type Database = {
           consent_terms_version?: string | null;
           created_at?: string;
           full_name?: string | null;
+          generation_sound?: string;
           id: string;
           phone?: string | null;
           postal_code_fsa?: string | null;
@@ -790,6 +934,7 @@ export type Database = {
           province?: string | null;
           role?: Database['public']['Enums']['user_role'];
           updated_at?: string;
+          voice_language?: string;
         };
         Update: {
           consent_ai_at?: string | null;
@@ -798,6 +943,7 @@ export type Database = {
           consent_terms_version?: string | null;
           created_at?: string;
           full_name?: string | null;
+          generation_sound?: string;
           id?: string;
           phone?: string | null;
           postal_code_fsa?: string | null;
@@ -805,6 +951,7 @@ export type Database = {
           province?: string | null;
           role?: Database['public']['Enums']['user_role'];
           updated_at?: string;
+          voice_language?: string;
         };
         Relationships: [];
       };
@@ -1027,6 +1174,94 @@ export type Database = {
           },
         ];
       };
+      room_designs: {
+        Row: {
+          created_at: string;
+          id: string;
+          owner_id: string;
+          room: string;
+          selections: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          owner_id: string;
+          room: string;
+          selections: NonNullable<Json>;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          room?: string;
+          selections?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'room_designs_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      room_plans: {
+        Row: {
+          created_at: string;
+          design_id: string | null;
+          dimensions: NonNullable<Json>;
+          home_id: string | null;
+          id: string;
+          materials: NonNullable<Json>;
+          name: string | null;
+          openings: NonNullable<Json>;
+          owner_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          design_id?: string | null;
+          dimensions: NonNullable<Json>;
+          home_id?: string | null;
+          id?: string;
+          materials?: NonNullable<Json>;
+          name?: string | null;
+          openings?: NonNullable<Json>;
+          owner_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          design_id?: string | null;
+          dimensions?: NonNullable<Json>;
+          home_id?: string | null;
+          id?: string;
+          materials?: NonNullable<Json>;
+          name?: string | null;
+          openings?: NonNullable<Json>;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'room_plans_design_id_fkey';
+            columns: ['design_id'];
+            isOneToOne: false;
+            referencedRelation: 'room_designs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'room_plans_home_id_fkey';
+            columns: ['home_id'];
+            isOneToOne: false;
+            referencedRelation: 'homes';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       store_purchase_intents: {
         Row: {
           closed_at: string | null;
@@ -1075,6 +1310,158 @@ export type Database = {
             columns: ['plan_id'];
             isOneToOne: false;
             referencedRelation: 'plans';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      studio_images: {
+        Row: {
+          cost_usd: number | null;
+          created_at: string;
+          debit_key: string;
+          finished_at: string | null;
+          id: string;
+          kind: string;
+          model: string | null;
+          owner_id: string;
+          plan_id: string | null;
+          session_id: string | null;
+          status: string;
+          storage_path: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_usd?: number | null;
+          created_at?: string;
+          debit_key: string;
+          finished_at?: string | null;
+          id?: string;
+          kind?: string;
+          model?: string | null;
+          owner_id: string;
+          plan_id?: string | null;
+          session_id?: string | null;
+          status: string;
+          storage_path?: string | null;
+        };
+        Update: {
+          cost_usd?: number | null;
+          created_at?: string;
+          debit_key?: string;
+          finished_at?: string | null;
+          id?: string;
+          kind?: string;
+          model?: string | null;
+          owner_id?: string;
+          plan_id?: string | null;
+          session_id?: string | null;
+          status?: string;
+          storage_path?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'studio_images_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'studio_images_plan_id_fkey';
+            columns: ['plan_id'];
+            isOneToOne: false;
+            referencedRelation: 'room_plans';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'studio_images_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'studio_sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      studio_sessions: {
+        Row: {
+          answers: NonNullable<Json>;
+          assessment_id: string | null;
+          brief: string;
+          created_at: string;
+          home_id: string;
+          id: string;
+          locale: string;
+          owner_id: string;
+          photo_ids: string[];
+          prompt_version: string;
+          questions: NonNullable<Json>;
+          render_directive: Json | null;
+          room: string;
+          selected_image_id: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers?: NonNullable<Json>;
+          assessment_id?: string | null;
+          brief: string;
+          created_at?: string;
+          home_id: string;
+          id?: string;
+          locale: string;
+          owner_id: string;
+          photo_ids: string[];
+          prompt_version: string;
+          questions?: NonNullable<Json>;
+          render_directive?: Json | null;
+          room: string;
+          selected_image_id?: string | null;
+          status?: string;
+        };
+        Update: {
+          answers?: NonNullable<Json>;
+          assessment_id?: string | null;
+          brief?: string;
+          created_at?: string;
+          home_id?: string;
+          id?: string;
+          locale?: string;
+          owner_id?: string;
+          photo_ids?: string[];
+          prompt_version?: string;
+          questions?: NonNullable<Json>;
+          render_directive?: Json | null;
+          room?: string;
+          selected_image_id?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'studio_sessions_assessment_id_fkey';
+            columns: ['assessment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assessments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'studio_sessions_home_id_fkey';
+            columns: ['home_id'];
+            isOneToOne: false;
+            referencedRelation: 'homes';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'studio_sessions_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'studio_sessions_selected_image_id_fkey';
+            columns: ['selected_image_id'];
+            isOneToOne: false;
+            referencedRelation: 'studio_images';
             referencedColumns: ['id'];
           },
         ];
@@ -1144,23 +1531,99 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      admin_ai_daily_spend: {
+        Row: {
+          cost_usd: number | null;
+          day: string | null;
+          images: number | null;
+          over_cap_images: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
+      ai_spend_today_usd: { Args: { p_kind?: string }; Returns: number };
       claim_store_purchase_intent: {
+        Args: { p_event_id: string; p_owner: string; p_product: string; p_transaction_id: string };
+        Returns: string;
+      };
+      cleanup_studio_audio: { Args: Record<PropertyKey, never>; Returns: number };
+      credit_debit: {
         Args: {
-          p_event_id: string;
+          p_amount: number;
+          p_key: string;
+          p_metadata: Json;
+          p_owner: string;
+          p_ref_id: string;
+          p_ref_type: string;
+        };
+        Returns: {
+          ok: boolean;
+          out_balance: number;
+        }[];
+      };
+      credit_grant: {
+        Args: {
+          p_amount: number;
+          p_amount_cents: number;
+          p_currency: string;
+          p_key: string;
+          p_kind: string;
+          p_metadata: Json;
           p_owner: string;
           p_product: string;
-          p_transaction_id: string | null;
+          p_provider: string;
+          p_provider_ref: string;
+          p_ref_id: string;
+          p_ref_type: string;
         };
-        Returns: string;
+        Returns: {
+          applied: boolean;
+          out_balance: number;
+        }[];
+      };
+      credit_pack_floor_cents: { Args: { p_code: string }; Returns: number };
+      credit_refund_generation: {
+        Args: { p_image_id: string };
+        Returns: {
+          applied: boolean;
+          out_balance: number;
+        }[];
+      };
+      credit_regrant: {
+        Args: {
+          p_key: string;
+          p_original_key: string;
+          p_owner: string;
+          p_product: string;
+          p_provider: string;
+          p_provider_ref: string;
+        };
+        Returns: {
+          applied: boolean;
+          out_balance: number;
+        }[];
+      };
+      credit_revoke_purchase: {
+        Args: {
+          p_fraction?: number;
+          p_kind?: string;
+          p_original_key: string;
+          p_revoke_key: string;
+        };
+        Returns: {
+          applied: boolean;
+          out_balance: number;
+          shortfall: number;
+        }[];
       };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       recent_action_count: {
         Args: { p_action: string; p_actor: string; p_window: string };
         Returns: number;
       };
+      reconcile_stuck_generations: { Args: { p_owner: string }; Returns: number };
     };
     Enums: {
       amount_type:

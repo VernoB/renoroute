@@ -1,14 +1,18 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type AppLocale } from '@renoroute/shared';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { BRAND } from '@renoroute/shared/config/brand';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 
+import { loadAccountSettings } from '@/features/account/account-client';
 import { loadPlanView } from '@/features/plan/load-plan';
 import { PlanItemScreen } from '@/features/plan/plan-item-screen';
 import { isPreviewLocked, type PlanMeasureCard } from '@/features/plan/plan-view';
+import { isStudioEnabled } from '@/features/studio/flags';
+import { DictationButton } from '@/features/voice/dictation-button';
 import { loadFirstBeforePhotoDataUrl } from '@/features/visualize/load-before-photo';
-import { requestVisualization } from '@/features/visualize/visualize-client';
 import { currentUserId, loadFirstHome } from '@/lib/homes';
 
 export default function PlanItemRoute() {
@@ -18,8 +22,11 @@ export default function PlanItemRoute() {
   const { planId, itemId } = useLocalSearchParams<{ planId: string; itemId: string }>();
   const [item, setItem] = useState<PlanMeasureCard | null | undefined>(undefined);
   const [beforeUri, setBeforeUri] = useState<string | null>(null);
-  const [afterUri, setAfterUri] = useState<string | null>(null);
-  const [visualizationPending, setVisualizationPending] = useState(false);
+  const [afterUri] = useState<string | null>(null);
+  const [visualizationPending] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [voiceLanguage, setVoiceLanguage] = useState<'auto' | 'fr' | 'en'>('auto');
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
 
   useEffect(() => {
     if (!planId || !itemId) {
@@ -35,6 +42,22 @@ export default function PlanItemRoute() {
       setItem(found);
     });
   }, [planId, itemId, locale]);
+
+  useEffect(() => {
+    if (!itemId) {
+      return;
+    }
+    const key = `${BRAND.slug}.plan_item_notes.${itemId}`;
+    void AsyncStorage.getItem(key).then((saved) => {
+      if (saved) {
+        setNotes(saved);
+      }
+    });
+    void loadAccountSettings().then((settings) => {
+      setVoiceLanguage(settings.voiceLanguage);
+      setVoiceEnabled(process.env.EXPO_PUBLIC_VOICE_ENABLED === '1' && settings.aiConsented);
+    });
+  }, [itemId]);
 
   useEffect(() => {
     if (!item) {
@@ -55,22 +78,11 @@ export default function PlanItemRoute() {
         return;
       }
       setBeforeUri(dataUrl);
-      setVisualizationPending(true);
-      const result = await requestVisualization({
-        locale,
-        imageDataUrl: dataUrl,
-        measureHint: item.title.slice(0, 80),
-      });
-      if (cancelled) {
-        return;
-      }
-      setAfterUri(result.afterImageDataUrl);
-      setVisualizationPending(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [item, locale]);
+  }, [item]);
 
   if (item === undefined) {
     return (
@@ -90,10 +102,33 @@ export default function PlanItemRoute() {
     <PlanItemScreen
       afterUri={afterUri}
       beforeUri={beforeUri}
+      dictationSlot={
+        voiceEnabled ? (
+          <DictationButton
+            appLocale={locale}
+            currentText={notes}
+            onTranscript={(text) => {
+              setNotes(text);
+              if (itemId) {
+                void AsyncStorage.setItem(`${BRAND.slug}.plan_item_notes.${itemId}`, text);
+              }
+            }}
+            voiceLanguage={voiceLanguage}
+          />
+        ) : null
+      }
       item={item}
+      notes={notes}
       onAddPhotos={() => {
         router.push('/(app)/photos');
       }}
+      onNotesChange={(value) => {
+        setNotes(value);
+        if (itemId) {
+          void AsyncStorage.setItem(`${BRAND.slug}.plan_item_notes.${itemId}`, value);
+        }
+      }}
+      onOpenStudio={isStudioEnabled() ? () => router.push('/(app)/studio' as Href) : undefined}
       visualizationPending={visualizationPending}
     />
   );

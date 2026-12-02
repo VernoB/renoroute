@@ -67,6 +67,7 @@ export type GeneratePlanSnapshot = {
   home: HomeEnergyInput & EligibilityHome & { yearBuilt: number | null; homeType: string | null; notes: string | null };
   photoFindings: Array<{ code: string; confidence: string }>;
   transcript: string | null;
+  designIntent?: string | null;
   benchmarks: MeasureBenchmarkRow[];
   energyPrices: EnergyPriceRow[];
   programs: ProgramSnapshot[];
@@ -177,7 +178,11 @@ export function buildPlanContext(
     candidate_measures: candidates,
     eligible_rebates: rebates,
     sequencing_rules: ['pre_evaluation_first_if_required', 'envelope_before_heating_sizing'],
-    user_notes: wrapUserInput([snapshot.home.notes, snapshot.transcript].filter(Boolean).join('\n')),
+    user_notes: wrapUserInput(
+      [snapshot.home.notes, snapshot.transcript, snapshot.designIntent]
+        .filter((part) => typeof part === 'string' && part.trim().length > 0)
+        .join('\n'),
+    ),
   };
 }
 
@@ -387,7 +392,7 @@ function createGeneratePlanStore(
       }
       const { data: assessment } = await userClient
         .from('assessments')
-        .select('id, home_id, owner_id, locale, transcript')
+        .select('id, home_id, owner_id, locale, transcript, studio_session_id')
         .eq('id', assessmentId)
         .eq('owner_id', requestOwnerId)
         .maybeSingle();
@@ -407,7 +412,20 @@ function createGeneratePlanStore(
       const { data: benchmarks } = await service.from('measure_benchmarks').select('*').eq('is_active', true);
       const { data: prices } = await service.from('energy_prices').select('*').eq('is_published', true);
       const { data: programs } = await service.from('rebate_programs').select('*, rebate_rules(*)').eq('is_published', true);
-      return snapshotFromRows(assessment, home, photos, benchmarks, prices, programs);
+      let designIntent: string | null = null;
+      if (typeof assessment.studio_session_id === 'string') {
+        const { data: session } = await service
+          .from('studio_sessions')
+          .select('room, answers, selected_image_id')
+          .eq('id', assessment.studio_session_id)
+          .eq('owner_id', requestOwnerId)
+          .maybeSingle();
+        if (session && typeof session.room === 'string') {
+          const choices = JSON.stringify(session.answers ?? []).slice(0, 500);
+          designIntent = `room=${session.room}; image=${typeof session.selected_image_id === 'string' ? session.selected_image_id : ''}; choices=${choices}`;
+        }
+      }
+      return snapshotFromRows(assessment, home, photos, benchmarks, prices, programs, designIntent);
     },
     async recentPlanCount(requestOwnerId) {
       const { data } = await service.rpc('recent_action_count', {
@@ -517,6 +535,7 @@ function snapshotFromRows(
   benchmarks: unknown,
   prices: unknown,
   programs: unknown,
+  designIntent: string | null = null,
 ): GeneratePlanSnapshot | null {
   if (typeof assessment.id !== 'string' || typeof home.id !== 'string' || typeof assessment.owner_id !== 'string') {
     return null;
@@ -543,6 +562,7 @@ function snapshotFromRows(
     },
     photoFindings: photoFindingsFrom(photos),
     transcript: typeof assessment.transcript === 'string' ? assessment.transcript : null,
+    designIntent,
     benchmarks: Array.isArray(benchmarks) ? benchmarks.map(benchmarkFromRow).filter((row): row is MeasureBenchmarkRow => row !== null) : [],
     energyPrices: Array.isArray(prices) ? prices.map(priceFromRow).filter((row): row is EnergyPriceRow => row !== null) : [],
     programs: Array.isArray(programs) ? programs.map(programFromRow).filter((row): row is ProgramSnapshot => row !== null) : [],

@@ -69,7 +69,7 @@ const plan: PlanView = {
 const enCopy: Record<string, string> = {
   'rebates.packTitle': 'Ready-to-submit pack',
   'review.disclaimer':
-    'This plan is not an official energy evaluation. Not affiliated with NB Power.',
+    'This plan is not an official energy evaluation. Not affiliated with any electric utility, rebate program or government.',
   'rebates.noFiling': 'The app does not file the application.',
   'rebates.packForContractor': 'For the contractor',
   'rebates.packForAdvisor': 'For the advisor',
@@ -112,7 +112,7 @@ describe('export pack', () => {
     const frCopy: Record<string, string> = {
       'rebates.packTitle': 'Dossier prêt à soumettre',
       'review.disclaimer':
-        "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à Énergie NB.",
+        "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à un service public d'électricité, à un programme de subventions ni à un gouvernement.",
       'rebates.noFiling': "L'app ne dépose pas la demande.",
       'rebates.packForContractor': "Pour l'entrepreneur",
       'rebates.packForAdvisor': 'Pour le conseiller',

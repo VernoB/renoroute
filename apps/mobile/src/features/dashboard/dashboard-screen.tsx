@@ -17,6 +17,8 @@ export function DashboardScreen({
   onNext,
   onOpenRebates,
   onOpenAccount,
+  onOpenStudio,
+  onOpenConfigurator,
   nextKey,
 }: {
   state: DashboardState;
@@ -26,6 +28,8 @@ export function DashboardScreen({
   onNext: () => void;
   onOpenRebates?: () => void;
   onOpenAccount?: () => void;
+  onOpenStudio?: () => void;
+  onOpenConfigurator?: () => void;
   nextKey?: ReturnType<typeof nextActionKey>;
 }) {
   return (
@@ -33,6 +37,16 @@ export function DashboardScreen({
       <HomeCard homeLabel={homeLabel} percent={percent} />
       <NextActionCard nextKey={nextKey} offline={offline} onNext={onNext} state={state} />
       <PlanCard state={state} />
+      {onOpenStudio ? (
+        <LinkCard labelKey="studio.entry" onOpen={onOpenStudio} testID="open-studio" />
+      ) : null}
+      {onOpenConfigurator ? (
+        <LinkCard
+          labelKey="configurator.entry"
+          onOpen={onOpenConfigurator}
+          testID="open-configurator"
+        />
+      ) : null}
       <RebatesCard onOpen={onOpenRebates} />
       <AccountCard onOpen={onOpenAccount} />
     </ScrollView>
@@ -97,6 +111,29 @@ function PlanCard({ state }: { state: DashboardState }) {
       </Text>
       <Text className="font-inter text-body text-neutral-700">{t(STATE_STATUS_KEY[state])}</Text>
     </View>
+  );
+}
+
+function LinkCard({
+  labelKey,
+  onOpen,
+  testID,
+}: {
+  labelKey: 'studio.entry' | 'configurator.entry';
+  onOpen: () => void;
+  testID: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      accessibilityLabel={t(labelKey)}
+      accessibilityRole="button"
+      className="min-h-12 justify-center rounded-lg bg-surface p-4 shadow-1"
+      onPress={onOpen}
+      testID={testID}
+    >
+      <Text className="font-inter-semibold text-body text-neutral-900">{t(labelKey)}</Text>
+    </Pressable>
   );
 }
 

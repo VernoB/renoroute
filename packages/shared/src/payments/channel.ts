@@ -39,6 +39,20 @@ export function webCheckoutUrls(
   };
 }
 
+export function webCreditCheckoutUrls(
+  origin: string,
+): { successUrl: string; cancelUrl: string } | null {
+  const base = origin.trim().replace(/\/$/, '');
+  if (!isAllowedWebOrigin(base)) {
+    return null;
+  }
+  const prefix = webAppBasePath(base);
+  return {
+    successUrl: `${base}${prefix}/credits/result?status=success&session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${base}${prefix}/credits/result?status=cancel`,
+  };
+}
+
 export function resolveCheckoutUrls(
   env: { CHECKOUT_SUCCESS_URL?: string; CHECKOUT_CANCEL_URL?: string },
   returnOrigin: unknown,

@@ -10,10 +10,11 @@ import {
   TASK_AUTO_ROUTES,
 } from './tasks.ts';
 
-test('defaults every task to the OpenRouter Auto Router', () => {
+test('defaults text tasks to the OpenRouter Auto Router and pins image and speech', () => {
   assert.equal(selectModel('vision_observe'), OPENROUTER_AUTO_MODEL);
   assert.equal(selectModel('plan_write'), OPENROUTER_AUTO_MODEL);
-  assert.equal(selectModel('image_preview'), OPENROUTER_AUTO_MODEL);
+  assert.equal(selectModel('image_preview'), 'openai/gpt-image-2.5-sunburst');
+  assert.equal(selectModel('transcribe'), 'mistralai/voxtral-small-transcribe-3-0');
   assert.equal(
     selectModel('vision_observe', { AI_VISION_MODEL: 'openrouter/auto' }),
     OPENROUTER_AUTO_MODEL,
@@ -33,10 +34,14 @@ test('a secret can pin one task to a specific model', () => {
   assert.equal(autoRouterPlugin('plan_write', 'anthropic/claude-sonnet-4'), null);
 });
 
-test('Auto Router is configured for vision, plan, and image', () => {
+test('Auto Router is configured for vision and plan, not pinned image slugs', () => {
   assert.deepEqual(autoRouterPlugin('vision_observe'), TASK_AUTO_ROUTES.vision_observe);
   assert.deepEqual(autoRouterPlugin('plan_write'), TASK_AUTO_ROUTES.plan_write);
-  assert.deepEqual(autoRouterPlugin('image_preview')?.allowed_models, IMAGE_PREVIEW_ALLOWED_MODELS);
+  assert.equal(autoRouterPlugin('image_preview', selectModel('image_preview')), null);
+  assert.deepEqual(IMAGE_PREVIEW_ALLOWED_MODELS, [
+    'openai/gpt-image-2.5-sunburst',
+    'microsoft/mai-image-2.7',
+  ]);
   assert.equal(TASK_AUTO_ROUTES.vision_observe.cost_tier, 'high');
   assert.equal(TASK_AUTO_ROUTES.plan_write.cost_tier, 'high');
 });

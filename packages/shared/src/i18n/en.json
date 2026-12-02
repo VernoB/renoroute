@@ -11,7 +11,7 @@
     "valueCosts": "Estimated costs, shown as ranges",
     "start": "Start",
     "alreadyHaveAccount": "I already have an account",
-    "notAffiliated": "Not affiliated with NB Power",
+    "notAffiliated": "Not affiliated with any electric utility, energy-efficiency program or government.",
     "emailLabel": "Email",
     "sendCode": "Email me a code",
     "sending": "Sending the code…",
@@ -43,7 +43,8 @@
   "legal": {
     "notAffiliatedNb": "This plan is not an official energy evaluation. Not affiliated with NB Power.",
     "notAffiliatedNs": "This plan is not an official energy evaluation. Not affiliated with Nova Scotia Power.",
-    "notAffiliatedNational": "This plan is not an official energy evaluation. Not affiliated with your electric utility or any government."
+    "notAffiliatedNational": "This plan is not an official energy evaluation. Not affiliated with your electric utility or any government.",
+    "countryUnconfirmed": "country to be confirmed"
   },
   "onboarding": {
     "eyebrow": "Canada · Bilingual",
@@ -212,7 +213,16 @@
     "deleteType": "Type DELETE to confirm.",
     "deleteConfirm": "Delete permanently",
     "deleteError": "Deletion failed. Try again.",
-    "deleteMismatch": "The confirmation does not match."
+    "deleteMismatch": "The confirmation does not match.",
+    "generationSound": "Generation complete sound",
+    "soundOff": "Off",
+    "voiceLanguage": "Voice language",
+    "voiceAuto": "Auto",
+    "tone_1": "Tone 1",
+    "tone_2": "Tone 2",
+    "tone_3": "Tone 3",
+    "tone_4": "Tone 4",
+    "previewSound": "Preview"
   },
   "intake": {
     "title": "Your home",
@@ -313,12 +323,31 @@
     "title": "Voice note",
     "record": "Record",
     "stop": "Stop",
+    "recording": "Recording",
+    "timerSeconds": "{{count}} s",
+    "uploading": "Sending the recording",
     "transcribing": "Transcribing…",
     "transcript": "Text (editable)",
     "delete": "Delete the note",
     "tooLong": "Two minutes maximum.",
+    "tooShort": "The recording is too short.",
     "saveError": "The note could not be saved. Try again.",
-    "permissionDenied": "Microphone access is required for the voice note."
+    "error": "The recording could not be transcribed.",
+    "retry": "Try again",
+    "deleteRecording": "Delete the recording",
+    "privacy": "The recording is deleted after transcription.",
+    "permissionDenied": "Microphone access is required for the voice note.",
+    "aiVoice": "AI-generated voice",
+    "readAloud": "Read aloud",
+    "stopReading": "Stop reading",
+    "autoRead": "Read questions aloud",
+    "permission": {
+      "rationaleTitle": "Microphone",
+      "rationaleBody": "RenoRoute uses the microphone so you can dictate notes and describe your project. The recording is sent securely to be transcribed, then deleted.",
+      "allow": "Continue",
+      "notNow": "Not now",
+      "deniedBody": "Microphone access is off. You can turn it on in system settings."
+    }
   },
   "review": {
     "title": "Review",
@@ -326,7 +355,7 @@
     "missing": "Some details are missing: the plan will be less precise.",
     "generate": "Generate my plan",
     "needConsent": "AI consent is required to generate a plan.",
-    "disclaimer": "This plan is not an official energy evaluation. Not affiliated with NB Power.",
+    "disclaimer": "This plan is not an official energy evaluation. Not affiliated with any electric utility, rebate program or government.",
     "created": "Draft saved. Plan generation comes next.",
     "saveError": "The draft could not be saved. Try again."
   },
@@ -341,6 +370,8 @@
     "unlock": "Unlock the full plan",
     "lockedItem": "Measure {{n}} locked",
     "itemUnavailable": "This measure is not available yet.",
+    "itemNotes": "Notes for this measure",
+    "itemNotesPlaceholder": "Materials, constraints, or ideas…",
     "rangeUnknown": "Range not available yet",
     "confidence": {
       "low": "Low confidence",
@@ -461,6 +492,94 @@
     "afterLabel": "Illustration of a possible renovation",
     "loading": "Preparing the illustration…",
     "unavailable": "An after image could not be shown for this photo. The plan is still available.",
-    "disclaimer": "Illustration only. This is not a photo of finished work or an official evaluation. Not affiliated with NB Power."
+    "disclaimer": "Illustration only. This is not a photo of finished work, a quote or an official evaluation. Not affiliated with any electric utility or government."
+  },
+  "studio": {
+    "entry": "Inspiration studio",
+    "title": "Inspiration studio",
+    "room": "Which room do you want to imagine?",
+    "rooms": {
+      "kitchen": "Kitchen",
+      "bathroom": "Bathroom",
+      "livingRoom": "Living room",
+      "bedroom": "Bedroom",
+      "exterior": "Exterior",
+      "other": "Other room"
+    },
+    "photos": "Choose one photo you already saved.",
+    "photoLabel": "Photo {{count}}",
+    "continue": "Continue",
+    "describeTitle": "Describe the change you want",
+    "describePlaceholder": "For example: lighter cabinets, same sink.",
+    "voice": "Dictate a note",
+    "freeAnswer": "Or type a short answer",
+    "questionsTitle": "A few details",
+    "skip": "Skip the questions",
+    "generate": "Generate",
+    "generateMore": "Generate more images",
+    "inspirationCaption": "AI-generated inspiration image. Not a quote, an estimate, or a guaranteed result of the work.",
+    "loading": "Preparing the image…",
+    "failed": "This image could not be created.",
+    "refunded": "Refunded",
+    "noCreditUsed": "No credit was used.",
+    "select": "Choose this image",
+    "selected": "Image chosen",
+    "balance": "{{count}} credits",
+    "reasons": {
+      "no_consent": "AI consent is required.",
+      "rate_limited": "The daily limit has been reached. Try again tomorrow.",
+      "insufficient_credits": "There are no credits left.",
+      "disabled": "The studio is turned off for now.",
+      "error": "Something went wrong. Try again.",
+      "temporarily_unavailable": "Generation is temporarily unavailable.",
+      "invalid": "These details cannot be used.",
+      "forbidden": "This session is not yours."
+    }
+  },
+  "credits": {
+    "entry": "Image credits",
+    "title": "Image credits",
+    "balance": "Balance: {{count}}",
+    "history": "History",
+    "emptyHistory": "No activity yet.",
+    "buy": "Buy this pack",
+    "pending": "Purchase waiting to be confirmed",
+    "outOfCredits": "Balance is zero. Choose a pack to continue.",
+    "neverExpire": "Credits never expire.",
+    "tiedToAccount": "Your balance is tied to your account.",
+    "pack10Title": "10 inspiration images",
+    "pack30Title": "30 inspiration images",
+    "notForSale": "This pack is not for sale yet.",
+    "resultSuccess": "Payment received. The balance will update shortly.",
+    "resultCancel": "Purchase cancelled. No credits were added."
+  },
+  "configurator": {
+    "entry": "Try colours",
+    "title": "Room configurator",
+    "save": "Save this design",
+    "saved": "Design saved on this device and in your account.",
+    "saveLimit": "You have reached the limit of 20 designs.",
+    "disclaimer": "Inspiration image. Not a quote, an estimate, or a guaranteed result of the work."
+  },
+  "plan3d": {
+    "entry": "View in 3D",
+    "title": "3D plan",
+    "areaEstimate": "Area estimate, not a quote.",
+    "estimateDisclaimer": "Area estimate, not a quote.",
+    "fallback": "Top-down plan",
+    "length": "Length",
+    "width": "Width",
+    "height": "Height",
+    "unitCm": "cm",
+    "unitFt": "ft/in",
+    "save": "Save the plan",
+    "quantities": "Floor {{floor}} m² · Walls {{wall}} m² · Ceiling {{ceiling}} m²",
+    "floorPlanA11y": "Room {{length}} by {{width}} by {{height}} centimetres",
+    "export": "Export the plan",
+    "exportPng": "Export PNG",
+    "exportPdf": "Export PDF",
+    "exportDone": "Export ready.",
+    "exportUnavailable": "Export is unavailable on this device.",
+    "disabled": "The 3D plan is turned off."
   }
 }
