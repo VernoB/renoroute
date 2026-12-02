@@ -3,7 +3,7 @@
 Légende : **Rôle** `TL` Tech Lead · `MOB` Mobile · `BE` Backend/DB · `AI` IA · `UX` Design · `SEC` Sécurité · `QA` Test · `OPS` DevOps. **Taille** S (≤ ½ jour agent), M (≤ 2 jours), L (> 2 jours, à découper si possible).
 Règle : une tâche = une PR. Cocher `[x]` et ajouter `(PR #n)` en fin de ligne. Respecter l'ordre sauf indication « parallélisable ». Décisions de Brown signalées par 🟨.
 
-Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.version` vaut exactement `0001` à `0014` (confirmé le 2026-11-25, y compris `0012_publish_ns`, `0013_reviewed_reference_data`, `0014_function_search_path_and_execute`). `0015_store_purchase_intents.sql` (intentions, `claim_store_purchase_intent`, pas de `0016`) est écrite en local et n'est pas appliquée. Ne pas l'appliquer sur la prod depuis l'agent. Ne pas réappliquer `0001`–`0014`.
+Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.version` vaut exactement `0001` à `0014` (confirmé le 2026-11-25, y compris `0012_publish_ns`, `0013_reviewed_reference_data`, `0014_function_search_path_and_execute`). `0015_store_purchase_intents.sql`, `0016_credits.sql` et `0017_studio.sql` sont écrites en local et ne sont pas appliquées. Ne pas les appliquer sur la prod depuis l'agent. Ne pas réappliquer `0001`–`0014`.
 
 ## M0 — Mise en place
 - [x] **M0-01** Initialiser le monorepo pnpm (`apps/mobile`, `packages/shared`, `supabase/`), `tsconfig.base.json` strict, Prettier, ESLint. — `TL` · S (local, pas de PR : dépôt pas encore sous git)
@@ -80,6 +80,7 @@ Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.versio
 - [x] **M3-04** `ai-client.ts` (abstraction fournisseur, structured output, timeouts, coût) + prompts `photo_v1`, `plan_v1`. — `AI` · M (décision Brown 2026-10-22 : OpenRouter Auto Router, ADR-010 ; tests mock)
   - AC : changement de fournisseur = 1 fichier ; secrets via `Deno.env` ; tests avec mock.
 - [x] **M3-10** Brancher `visualize-renovation` sur S08/S09/S14 (avant/après si possible). — `MOB`/`AI` · M (JWT + `consent_ai_at` ; carte S14 depuis une photo S08/S09 ; indisponible sans casser le plan ; RNTL FR/EN)
+- [x] **M3-11** Crédits, studio d'inspiration et configurateur. — `AI`/`BE`/`MOB` · L (local, branche `feat/credits-studio`, pas de PR, pas de déploiement ; migrations `0016`/`0017` non appliquées ; drapeaux off)
   - AC : consentement IA requis ; FR/EN ; indisponible sans casser le plan ; avis « illustration seulement ».
 - [x] **M3-05** Edge Function `generate-plan` (snapshot, calc, règles, LLM, Zod, garde-fous §5, écriture `plans`/`plan_items`, statut). — `AI`/`BE` · L (local, pas de PR ; aperçu = top 2 ; re-submit réutilise ; `ai_cost_usd`)
   - AC : aperçu ne contient que top 2 dans `plans.content` ; rate limit ; idempotent (re-submit ne double pas) ; `ai_cost_usd` enregistré.
@@ -132,7 +133,7 @@ Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.versio
 
 ## M8 — Confiance, Canada, parité
 - [ ] **M8-01** Connexion marquée (logo, confiance, OTP 6 cases, consentements en cartes, reduce motion). — `MOB`/`UX` · M (local, pas de PR ; RNTL FR/EN ; captures émulateur et haptics réels **BLOCKED: no device this session**)
-- [ ] **M8-02** Couverture NB + NS + fédéral. Province ISO, programmes NS ouverts publiés dans `0012` (déjà appliqué en production). Production au schéma `0014`. Prochaine migration : `0015`. Liste d'attente courriel+province hors couverture pleine. — `BE`/`MOB` · L (local ; `docs/coverage-expansion.md` ; Brown a approuvé la recherche du 2026-11-22)
+- [ ] **M8-02** Couverture NB + NS + fédéral. Province ISO, programmes NS ouverts publiés dans `0012` (déjà appliqué en production). Production au schéma `0014`. Prochaine migration libre après les fichiers locaux : `0018` (`0015`, `0016` et `0017` existent en local et ne sont pas appliquées). Liste d'attente courriel+province hors couverture pleine. — `BE`/`MOB` · L (local ; `docs/coverage-expansion.md` ; Brown a approuvé la recherche du 2026-11-22)
 - [ ] **M8-03** Photos sur le plan + saisie web (fichier, caméra, dépôt) + `docs/parity-matrix.md`. — `MOB` · M (Playwright navigateur **BLOCKED: dépendance non ajoutée** ; Maestro photos non relancé)
 
 ## Après MVP (aperçu, non détaillé)

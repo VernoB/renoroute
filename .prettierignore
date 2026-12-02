@@ -1,4 +1,7 @@
 node_modules
+dev_prompt.md
+dev_prompt_v2.md
+prompt_google_ads_conversions.md
 dist
 dist-web
 coverage

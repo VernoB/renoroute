@@ -147,4 +147,29 @@ Au moins **25 cas** JSON (entrée `PlanContext` + attentes), exécutés en CI ma
 Métriques : taux de JSON valide (cible 100 % après relance), 0 référence inventée, 0 montant hors BD, 0 PII, pré-évaluation en priorité 1 quand requis (100 %), revue humaine qualitative (Brown) sur 10 plans : pertinence 1–5 (cible ≥ 4).
 
 ## 9. Notes vocales (optionnel MVP)
-`transcribe-voice-note` : audio ≤ 2 min → transcription (API speech-to-text du fournisseur) → `assessments.transcript` (éditable par l'utilisateur) → traité comme `user_input` non fiable. Fichier audio supprimé après transcription (**décision**, recommandé pour minimisation).
+`transcribe-voice-note` : audio ≤ 2 min déposé dans le bucket privé `voice-notes`, téléchargé par le serveur, envoyé à OpenRouter `POST /api/v1/audio/transcriptions`, puis supprimé. Un fichier vide ne déclenche pas le modèle et ne fabrique pas de texte. La transcription reste un `user_input` non fiable. Le modèle est épinglé à `mistralai/voxtral-small-transcribe-3-0`, avec repli `openai/gpt-transcribe` seulement après un 5xx ou un délai dépassé. La langue envoyée est `fr` ou `en`.
+
+## 10. Studio d'inspiration et configurateur (local, drapeaux fermés)
+- `studio` (Edge Function, JWT) : questions via `generateStructured` (gratuit, limité), puis 1 à 3 images. Le débit d'un crédit précède l'appel image ; tout échec rembourse. Le texte brut n'est pas collé comme instruction : seules les réponses assainies entrent dans `studio_render_v1`.
+- `visualize-renovation` charge la photo par `photoId` dans `home-photos`, débite 1 crédit et rembourse par `credit_grant`. Le client ne lui envoie plus d'octets.
+- Modèles image épinglés le 2026-12-02 : `openai/gpt-image-2.5-sunburst` (qualité `high`) et repli `microsoft/mai-image-2.7`. L'appel passe par `POST /api/v1/images`. Le texte brut de l'utilisateur n'entre pas dans le prompt image : une étape `studio_compose` produit une directive validée.
+- `AI_IMAGE_DAILY_BUDGET_USD` vide = pas de plafond. Brown doit le fixer. `0` bloque toute image.
+- Le configurateur (cuisine, salle de bain, salon, chambre, extérieur) est sans IA, sans marque et sans prix. Il dessine des aplats colorés, pas `react-native-svg`.
+- L'intention de design choisie est injectée dans `generate-plan` comme `user_input`. Elle peut changer l'ordre et le libellé, pas les montants ni les subventions.
+- Les trois phrases statiques d'affiliation utilisent le libellé atlantique proposé le 2026-12-02. Brown doit encore l'approuver. Les phrases propres au Nouveau-Brunswick et à la Nouvelle-Écosse restent en place quand la province est connue.
+
+## 11. Plan 3D — ce qui n'a pas été construit, et pourquoi
+
+Relevé du 2026-12-02.
+
+| Option | Coût | Verdict |
+|---|---|---|
+| World Labs Marble | 1,264 $ US le monde standard | Abandonné : l'API s'arrête le 8 janvier 2027. |
+| Image vers objet (Hunyuan, TRELLIS, Tripo, Meshy) | 0,20 à 0,80 $ US l'objet | Inadapté à une pièce : l'arrière, l'échelle et les ouvertures sont inventés. |
+| `tencent/hy-world-2.1-panorama` | catalogue images | Texte vers panorama, sans la photo de l'utilisateur. |
+| Pièce paramétrique dans l'app | 0 $ d'IA | Retenu. Les quantités viennent des dimensions saisies. |
+| Restyle isométrique optionnel | 1 crédit | Derrière `PLAN3D_RESTYLE_ENABLED`, fermé. |
+
+À revoir si un fournisseur publie une API photo vers 3D à l'échelle d'une pièce, métrique, avec un prix stable.
+
+La voix du studio est au tour par tour. Ce n'est pas une conversation en temps réel. La dictation et la lecture fonctionnent en fr-CA et en en-CA. La langue suit l'app, avec un choix Auto / Français / English.
