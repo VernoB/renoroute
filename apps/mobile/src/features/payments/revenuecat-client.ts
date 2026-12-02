@@ -1,4 +1,4 @@
-import { PLAN_PRODUCT_CODES, type PlanProductCode } from '@renoroute/shared';
+import { PLAN_PRODUCT_CODES, type CreditPackCode, type PlanProductCode } from '@renoroute/shared';
 import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
@@ -343,6 +343,54 @@ export async function purchasePlan(input: {
       await closeIntent(intentId);
     }
     return { ok: false, reason };
+  }
+}
+
+/**
+ * Buys a consumable credit pack. The product is resolved by identifier via
+ * Purchases.getProducts, then purchaseStoreProduct. If the store has no
+ * product, the fallback is offerings.all.credits. The client never grants credits.
+ */
+export async function purchaseCredits(
+  productCode: CreditPackCode,
+): Promise<SubscriptionPurchaseResult> {
+  const gate = await requireSignedIn();
+  if (gate !== 'ready') {
+    return { ok: false, reason: gate };
+  }
+  const loaded = await loadPurchases();
+  if (!loaded) {
+    return { ok: false, reason: 'unavailable' };
+  }
+  const store = loaded.default as unknown as {
+    getProducts: (ids: string[]) => Promise<Array<{ identifier: string }>>;
+    purchaseStoreProduct: (product: { identifier: string }) => Promise<unknown>;
+    getOfferings: () => Promise<{
+      all: Record<string, { availablePackages: Array<{ product: { identifier: string } }> }>;
+    }>;
+  };
+  const aligned = await appUserMatchesSession(loaded);
+  if (!aligned) {
+    return { ok: false, reason: 'error' };
+  }
+  try {
+    const products = await store.getProducts([productCode]);
+    const exact = products.find((product) => product.identifier === productCode);
+    if (exact) {
+      await store.purchaseStoreProduct(exact);
+      return { ok: true };
+    }
+    const offerings = await store.getOfferings();
+    const fallback = offerings.all.credits?.availablePackages.find(
+      (pack) => pack.product.identifier === productCode,
+    );
+    if (!fallback) {
+      return { ok: false, reason: 'unavailable' };
+    }
+    await store.purchaseStoreProduct(fallback.product);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: purchaseOutcome(error) };
   }
 }
 

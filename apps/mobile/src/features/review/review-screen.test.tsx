@@ -27,7 +27,7 @@ const copy = {
     generate: 'Générer mon plan',
     needConsent: 'Le consentement IA est requis pour générer un plan.',
     disclaimer:
-      "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à Énergie NB.",
+      "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à un service public d'électricité, à un programme de subventions ni à un gouvernement.",
     offline: 'Connexion requise pour continuer.',
   },
   en: {
@@ -47,7 +47,8 @@ const copy = {
     missing: 'Some details are missing: the plan will be less precise.',
     generate: 'Generate my plan',
     needConsent: 'AI consent is required to generate a plan.',
-    disclaimer: 'This plan is not an official energy evaluation. Not affiliated with NB Power.',
+    disclaimer:
+      'This plan is not an official energy evaluation. Not affiliated with any electric utility, rebate program or government.',
     offline: 'A connection is required to continue.',
   },
 } as const;

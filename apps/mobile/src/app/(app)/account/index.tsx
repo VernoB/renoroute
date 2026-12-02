@@ -4,6 +4,8 @@ import {
   marketingConsentUpdate,
   withdrawAiConsent,
   type AppLocale,
+  type GenerationSound,
+  type VoiceLanguagePreference,
 } from '@renoroute/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -11,6 +13,8 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Platform } from 'react-native';
 
 import {
+  DEFAULT_GENERATION_SOUND,
+  DEFAULT_VOICE_LANGUAGE,
   loadAccountSettings,
   persistAccountPatch,
   requestDataExport,
@@ -18,6 +22,7 @@ import {
 } from '@/features/account/account-client';
 import { AccountScreen } from '@/features/account/account-screen';
 import { presentPurchaseHistory } from '@/features/payments/revenuecat-client';
+import { playGenerationSound } from '@/features/sound/play-generation-sound';
 import { setAppLocale } from '@/lib/locale-preference';
 
 const APP_VERSION = '0.0.0';
@@ -28,6 +33,9 @@ export default function AccountRoute() {
   const locale: AppLocale = i18n.language === 'en' ? 'en' : 'fr';
   const [marketing, setMarketing] = useState(false);
   const [aiConsented, setAiConsented] = useState(false);
+  const [voiceLanguage, setVoiceLanguage] =
+    useState<VoiceLanguagePreference>(DEFAULT_VOICE_LANGUAGE);
+  const [generationSound, setGenerationSound] = useState<GenerationSound>(DEFAULT_GENERATION_SOUND);
   const [exportState, setExportState] = useState<'idle' | 'pending' | 'done' | 'error'>('idle');
   const [noticeKey, setNoticeKey] = useState<string | null>(null);
 
@@ -35,6 +43,8 @@ export default function AccountRoute() {
     void loadAccountSettings().then((settings) => {
       setMarketing(settings.marketing);
       setAiConsented(settings.aiConsented);
+      setVoiceLanguage(settings.voiceLanguage);
+      setGenerationSound(settings.generationSound);
     });
   }, []);
 
@@ -42,11 +52,20 @@ export default function AccountRoute() {
     <AccountScreen
       aiConsented={aiConsented}
       exportState={exportState}
+      generationSound={generationSound}
       locale={locale}
       marketing={marketing}
+      onChangeGenerationSound={(next) => {
+        setGenerationSound(next);
+        void persistAccountPatch({ generation_sound: next });
+      }}
       onChangeLocale={(next) => {
         void setAppLocale(next);
         void persistAccountPatch(accountLocaleUpdate(next));
+      }}
+      onChangeVoiceLanguage={(next) => {
+        setVoiceLanguage(next);
+        void persistAccountPatch({ voice_language: next });
       }}
       onDelete={() => {
         router.push('/(app)/account/delete');
@@ -79,6 +98,9 @@ export default function AccountRoute() {
             }
       }
       noticeKey={noticeKey}
+      onPreviewGenerationSound={(tone) => {
+        void playGenerationSound(tone, { unlocked: true });
+      }}
       onSignOut={() => {
         void signOutAccount();
       }}
@@ -92,6 +114,7 @@ export default function AccountRoute() {
         void persistAccountPatch(withdrawAiConsent());
       }}
       version={APP_VERSION}
+      voiceLanguage={voiceLanguage}
     />
   );
 }

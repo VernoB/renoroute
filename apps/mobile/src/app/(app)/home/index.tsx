@@ -6,11 +6,12 @@ import {
   type HomeInput,
   type PlanProgress,
 } from '@renoroute/shared';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { DashboardScreen } from '@/features/dashboard/dashboard-screen';
+import { isConfiguratorEnabled, isStudioEnabled } from '@/features/studio/flags';
 import {
   currentUserId,
   loadFirstHome,
@@ -60,6 +61,10 @@ export default function HomeScreen() {
         onNext={() => router.push(nextRoute(state, intakeComplete, view.photoCount))}
         onOpenRebates={() => router.push('/(app)/rebates/index')}
         onOpenAccount={() => router.push('/(app)/account')}
+        onOpenStudio={isStudioEnabled() ? () => router.push('/(app)/studio' as Href) : undefined}
+        onOpenConfigurator={
+          isConfiguratorEnabled() ? () => router.push('/(app)/configurator' as Href) : undefined
+        }
         percent={intakePercent(view.home)}
         state={state}
       />
