@@ -77,6 +77,7 @@ export function buildExpoConfig(env: PublicEnv): ExpoConfig {
     name: BRAND.name,
     slug: BRAND.slug,
     scheme: BRAND.scheme,
+    version: '1.0.0',
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
     icon: './assets/images/icon.png',

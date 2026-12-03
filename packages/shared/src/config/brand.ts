@@ -7,7 +7,7 @@ export const BRAND = {
   slug: 'renoroute', // Expo slug / URL-safe
   scheme: 'renoroute', // deep link scheme: renoroute://
   iosBundleId: 'ca.renoroute.app', // TODO(verify): final reverse-domain once domain is bought
-  androidPackage: 'ca.renoroute.app', // TODO(verify)
+  androidPackage: 'ca.renoroute.app', // Play Console application id
   supportEmail: 'support@example.com', // TODO(verify): replace with real domain mailbox
   legalEntity: 'TODO(verify)', // e.g. sole proprietorship or NB corporation name
   websiteUrl: 'https://example.com', // TODO(verify)
