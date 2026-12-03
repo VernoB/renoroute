@@ -24,7 +24,9 @@ test('Expo config reads product identifiers from BRAND', () => {
   assert.equal(JSON.stringify(config).includes('RénoRoute'), false);
   assert.equal(config.slug, BRAND.slug);
   assert.equal(config.scheme, BRAND.scheme);
+  assert.equal(config.version, '1.0.0');
   assert.equal(config.ios?.bundleIdentifier, BRAND.iosBundleId);
+  assert.equal(config.android?.package, 'ca.renoroute.app');
   assert.equal(config.ios?.supportsTablet, false);
   assert.equal(config.ios?.infoPlist?.CFBundleAllowMixedLocalizations, true);
   const audio = config.plugins?.find(

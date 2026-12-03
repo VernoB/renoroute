@@ -12,6 +12,7 @@ test('BRAND is the only product-identifier contract', () => {
   assert.equal(BRAND.slug, 'renoroute');
   assert.equal(BRAND.scheme, 'renoroute');
   assert.ok(BRAND.name.length > 0);
+  assert.equal(BRAND.androidPackage, 'ca.renoroute.app');
   assert.equal(BRAND.androidPackage, BRAND.iosBundleId);
   assert.match(BRAND.iosBundleId, /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/);
   assert.equal(typeof BRAND.supportEmail, 'string');

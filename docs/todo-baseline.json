@@ -19,7 +19,7 @@
   "packages/shared/src/calc/cost-savings.test.ts": 1,
   "packages/shared/src/ci/no-todo.test.ts": 1,
   "packages/shared/src/ci/rebate-seed.test.ts": 1,
-  "packages/shared/src/config/brand.ts": 5,
+  "packages/shared/src/config/brand.ts": 4,
   "packages/shared/src/consent/plan-consent.ts": 1,
   "packages/shared/src/rebates/admin-catalog.test.ts": 2,
   "packages/shared/src/rebates/admin-catalog.ts": 1,
