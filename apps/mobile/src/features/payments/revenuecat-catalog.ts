@@ -218,3 +218,31 @@ export function customerHasStorePurchase(info: {
   }
   return Object.keys(info.entitlements?.active ?? {}).length > 0;
 }
+
+export type CreditProductStore = {
+  getProducts: (ids: string[], type?: string) => Promise<Array<{ identifier: string }>>;
+  getOfferings: () => Promise<{
+    all: Record<string, { availablePackages: Array<{ product: { identifier: string } }> }>;
+  }>;
+};
+
+/**
+ * Prefer getProducts with NON_SUBSCRIPTION (Android consumables default to
+ * SUBSCRIPTION otherwise), then fall back to offerings.all.credits.
+ */
+export async function resolveCreditStoreProduct(
+  store: CreditProductStore,
+  productCode: string,
+  productCategory: { NON_SUBSCRIPTION: string },
+): Promise<{ identifier: string } | null> {
+  const products = await store.getProducts([productCode], productCategory.NON_SUBSCRIPTION);
+  const exact = products.find((product) => product.identifier === productCode);
+  if (exact) {
+    return exact;
+  }
+  const offerings = await store.getOfferings();
+  const fallback = offerings.all.credits?.availablePackages.find(
+    (pack) => pack.product.identifier === productCode,
+  );
+  return fallback?.product ?? null;
+}

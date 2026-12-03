@@ -9,11 +9,13 @@ import {
   packageForProduct,
   pricesFromPackages,
   purchaseOutcome,
+  resolveCreditStoreProduct,
   revenueCatUiLocale,
   selectRevenueCatApiKey,
   shouldSyncStoreUser,
   storePurchaseGate,
   storeUserMatchesSession,
+  type CreditProductStore,
   type OfferingPackage,
   type StoreActionReason,
   type SubscriptionPurchaseResult,
@@ -348,8 +350,9 @@ export async function purchasePlan(input: {
 
 /**
  * Buys a consumable credit pack. The product is resolved by identifier via
- * Purchases.getProducts, then purchaseStoreProduct. If the store has no
- * product, the fallback is offerings.all.credits. The client never grants credits.
+ * Purchases.getProducts(NON_SUBSCRIPTION), then purchaseStoreProduct. If the
+ * store has no product, the fallback is offerings.all.credits. The client
+ * never grants credits.
  */
 export async function purchaseCredits(
   productCode: CreditPackCode,
@@ -362,32 +365,20 @@ export async function purchaseCredits(
   if (!loaded) {
     return { ok: false, reason: 'unavailable' };
   }
-  const store = loaded.default as unknown as {
-    getProducts: (ids: string[]) => Promise<Array<{ identifier: string }>>;
+  const { PRODUCT_CATEGORY } = loaded.default;
+  const store = loaded.default as unknown as CreditProductStore & {
     purchaseStoreProduct: (product: { identifier: string }) => Promise<unknown>;
-    getOfferings: () => Promise<{
-      all: Record<string, { availablePackages: Array<{ product: { identifier: string } }> }>;
-    }>;
   };
   const aligned = await appUserMatchesSession(loaded);
   if (!aligned) {
     return { ok: false, reason: 'error' };
   }
   try {
-    const products = await store.getProducts([productCode]);
-    const exact = products.find((product) => product.identifier === productCode);
-    if (exact) {
-      await store.purchaseStoreProduct(exact);
-      return { ok: true };
-    }
-    const offerings = await store.getOfferings();
-    const fallback = offerings.all.credits?.availablePackages.find(
-      (pack) => pack.product.identifier === productCode,
-    );
-    if (!fallback) {
+    const product = await resolveCreditStoreProduct(store, productCode, PRODUCT_CATEGORY);
+    if (!product) {
       return { ok: false, reason: 'unavailable' };
     }
-    await store.purchaseStoreProduct(fallback.product);
+    await store.purchaseStoreProduct(product);
     return { ok: true };
   } catch (error) {
     return { ok: false, reason: purchaseOutcome(error) };
