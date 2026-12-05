@@ -110,7 +110,7 @@ Remplacer `https://preview.example.com` et `https://example.com` quand les domai
 - [ ] Stripe (mode test) → le webhook existant : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/stripe-webhook`. Événements : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Secret `STRIPE_WEBHOOK_SECRET` et clé test `STRIPE_SECRET_KEY` dans les secrets Supabase. Jamais de clé live. Pas de second endpoint.
 - [ ] RevenueCat → webhook : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/revenuecat-webhook`. Header `Authorization` = `REVENUECAT_WEBHOOK_AUTH`.
 - [ ] Déployer `send-email`, puis Supabase → Authentication → Hooks → Send Email → HTTPS : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/send-email`. Secret `SEND_EMAIL_HOOK_SECRET` (`v1,whsec_…`) dans les secrets Supabase. Ne pas activer ce hook en local.
-- [ ] Secrets SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SENDER`) dans les secrets Supabase. Sans eux le hook répond `smtp_unconfigured`. SPF/DKIM restent à faire (M1-04).
+- [ ] Secrets SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, et `SMTP_SENDER` ou repli `EMAIL_FROM` / `RESEND_FROM`) dans les secrets Supabase. Sans eux le hook répond `smtp_unconfigured`. SPF/DKIM restent à faire (M1-04).
 - [ ] EAS et GitHub `github-pages` : `EXPO_PUBLIC_SUPABASE_URL` = `https://ujqqgsxpnwrqyqsosdnt.supabase.co`
 - [ ] EAS et GitHub `github-pages` : `EXPO_PUBLIC_SUPABASE_ANON_KEY` = clé anon / publishable du même projet
 

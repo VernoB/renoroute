@@ -40,6 +40,7 @@ describe('landing pages workflow', () => {
     assert.match(workflow, /EXPO_PUBLIC_E2E: '0'/);
     assert.match(workflow, /apps\/landing\/_site\/app/);
     assert.match(workflow, /404\.html/);
+    assert.match(workflow, /delete-account\.html/);
     assert.doesNotMatch(workflow, /EXPO_PUBLIC_REVENUECAT/);
     assert.match(config, /https:\/\/vernob\.github\.io\/renoroute\//);
     assert.doesNotMatch(config, /renoroute-landing/);
@@ -60,5 +61,9 @@ describe('landing pages workflow', () => {
     assert.doesNotMatch(index, /renoroute-landing/);
     assert.doesNotMatch(index, /nom provisoire/);
     assert.match(index, /https:\/\/vernob\.github\.io\/renoroute\//);
+    assert.match(i18n, /ctaOpenApp:\s*"Ouvrir l'app"/);
+    assert.match(i18n, /ctaOpenApp:\s*'Open the app'/);
+    assert.match(index, /href="\.\/app\/"/);
+    assert.doesNotMatch(index, /[A-Z0-9._%+-]+@example\.com/i);
   });
 });

@@ -8,7 +8,7 @@ export const BRAND = {
   scheme: 'renoroute', // deep link scheme: renoroute://
   iosBundleId: 'ca.renoroute.app', // TODO(verify): final reverse-domain once domain is bought
   androidPackage: 'ca.renoroute.app', // TODO(verify)
-  supportEmail: 'support@example.com', // TODO(verify): replace with real domain mailbox
+  supportEmail: 'support@renoroute.app', // placeholder — one-line change once inbox is confirmed
   legalEntity: 'TODO(verify)', // e.g. sole proprietorship or NB corporation name
   websiteUrl: 'https://example.com', // TODO(verify)
 } as const;

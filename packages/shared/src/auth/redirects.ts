@@ -36,8 +36,11 @@ export const PAGES_APP_BASE_PATH = '/renoroute/app';
  */
 export const PREVIEW_WEB_ORIGIN = 'https://preview.example.com';
 
-/** TODO(verify): same placeholder as `BRAND.websiteUrl` until a domain is bought. */
-export const PRODUCTION_WEB_ORIGIN = BRAND.websiteUrl;
+/**
+ * Bare origin for a future custom-domain web app. Not `BRAND.websiteUrl` (that may
+ * include a path, e.g. the GitHub Pages project site). TODO(verify) when a domain is bought.
+ */
+export const PRODUCTION_WEB_ORIGIN = 'https://example.com';
 
 export function webOrigins(): readonly string[] {
   return [...LOCAL_WEB_ORIGINS, PAGES_WEB_ORIGIN, PREVIEW_WEB_ORIGIN, PRODUCTION_WEB_ORIGIN];

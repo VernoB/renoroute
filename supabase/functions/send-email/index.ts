@@ -158,6 +158,8 @@ if (import.meta.main) {
       SMTP_USER: Deno.env.get('SMTP_USER'),
       SMTP_PASS: Deno.env.get('SMTP_PASS'),
       SMTP_SENDER: Deno.env.get('SMTP_SENDER'),
+      EMAIL_FROM: Deno.env.get('EMAIL_FROM'),
+      RESEND_FROM: Deno.env.get('RESEND_FROM'),
     });
     return handleSendEmail(await request.text(), request.headers, {
       secret: Deno.env.get('SEND_EMAIL_HOOK_SECRET') ?? '',

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { BRAND } from '../config/brand.ts';
 import {
   authRedirectUrls,
   HOSTED_AUTH_CALLBACK,
@@ -13,15 +14,18 @@ import {
   NATIVE_AUTH_CALLBACK,
   PAGES_APP_BASE_PATH,
   PAGES_WEB_ORIGIN,
+  PRODUCTION_WEB_ORIGIN,
   redirectForPlatform,
   SUPABASE_PROJECT_REF,
 } from './redirects.ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+const PAGES_AUTH_CALLBACK = `${PAGES_WEB_ORIGIN}${PAGES_APP_BASE_PATH}/auth/callback`;
 
 test('web and native redirects are an exact allow-list', () => {
   assert.equal(redirectForPlatform('ios', 'https://evil.example'), NATIVE_AUTH_CALLBACK);
   assert.equal(redirectForPlatform('android'), NATIVE_AUTH_CALLBACK);
+  assert.equal(NATIVE_AUTH_CALLBACK, 'renoroute://auth/callback');
   assert.equal(
     redirectForPlatform('web', 'http://127.0.0.1:8081'),
     'http://127.0.0.1:8081/auth/callback',
@@ -33,14 +37,9 @@ test('web and native redirects are an exact allow-list', () => {
   assert.equal(isAllowedAuthRedirect('https://example.com/auth/callback'), true);
   assert.equal(isAllowedWebOrigin(PAGES_WEB_ORIGIN), true);
   assert.equal(isAllowedWebOrigin(`${PAGES_WEB_ORIGIN}/`), true);
-  assert.equal(
-    redirectForPlatform('web', PAGES_WEB_ORIGIN),
-    `${PAGES_WEB_ORIGIN}${PAGES_APP_BASE_PATH}/auth/callback`,
-  );
-  assert.equal(
-    isAllowedAuthRedirect(`${PAGES_WEB_ORIGIN}${PAGES_APP_BASE_PATH}/auth/callback`),
-    true,
-  );
+  assert.equal(redirectForPlatform('web', PAGES_WEB_ORIGIN), PAGES_AUTH_CALLBACK);
+  assert.equal(PAGES_AUTH_CALLBACK, 'https://vernob.github.io/renoroute/app/auth/callback');
+  assert.equal(isAllowedAuthRedirect(PAGES_AUTH_CALLBACK), true);
   assert.equal(isAllowedAuthRedirect(`${PAGES_WEB_ORIGIN}/auth/callback`), false);
   assert.equal(isAllowedAuthRedirect(`${PAGES_WEB_ORIGIN}/other/auth/callback`), false);
   assert.equal(
@@ -51,6 +50,15 @@ test('web and native redirects are an exact allow-list', () => {
     redirectForPlatform('web', 'http://localhost:8081'),
     'http://localhost:8081/auth/callback',
   );
+  assert.equal(PRODUCTION_WEB_ORIGIN, 'https://example.com');
+  assert.match(PRODUCTION_WEB_ORIGIN, /^https:\/\/[^/]+$/);
+  const redirectsSrc = readFileSync(
+    path.join(repoRoot, 'packages/shared/src/auth/redirects.ts'),
+    'utf8',
+  );
+  assert.match(redirectsSrc, /PRODUCTION_WEB_ORIGIN\s*=\s*'https:\/\/example\.com'/);
+  assert.doesNotMatch(redirectsSrc, /PRODUCTION_WEB_ORIGIN\s*=\s*BRAND\.websiteUrl/);
+  assert.equal(typeof BRAND.websiteUrl, 'string');
   assert.equal(SUPABASE_PROJECT_REF, 'ujqqgsxpnwrqyqsosdnt');
 });
 

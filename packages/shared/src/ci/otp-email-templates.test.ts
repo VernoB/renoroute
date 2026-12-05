@@ -62,12 +62,15 @@ describe('OTP email templates', () => {
       '# SMTP_USER=replace-with-smtp-user',
       '# SMTP_PASS=replace-with-smtp-password',
       '# SMTP_SENDER=replace-with-sender-address',
+      '# EMAIL_FROM=replace-with-sender-address',
+      '# RESEND_FROM=replace-with-sender-address',
     ];
 
     for (const line of commented) {
       assert.equal(env.includes(line), true, line);
     }
     assert.equal(/^SMTP_(HOST|PORT|USER|PASS|SENDER)=/m.test(env), false);
+    assert.equal(/^(EMAIL_FROM|RESEND_FROM)=/m.test(env), false);
     assert.equal(secretProblem(env.split('Auth email SMTP')[1] ?? ''), undefined);
     assert.equal(/^\[auth\.email\.smtp\]/m.test(config), false);
     assert.equal(/^\[auth\.hook\.send_email\]/m.test(config), false);
