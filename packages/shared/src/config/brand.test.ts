@@ -18,7 +18,7 @@ test('BRAND is the only product-identifier contract', () => {
   assert.equal(BRAND.supportEmail, 'support@renoroute.app');
   assert.doesNotMatch(BRAND.supportEmail, /@example\.com$/i);
   assert.equal(typeof BRAND.legalEntity, 'string');
-  assert.equal(typeof BRAND.websiteUrl, 'string');
+  assert.equal(BRAND.websiteUrl, 'https://renoroute.app');
   assert.equal(BRAND.name, 'RenoRoute');
 });
 

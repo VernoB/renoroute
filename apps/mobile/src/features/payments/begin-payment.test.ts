@@ -15,7 +15,7 @@ test('a store platform never asks for a web checkout', async () => {
       platform,
       planId,
       productCode: 'renoroute_plan_standard',
-      returnOrigin: 'https://example.com',
+      returnOrigin: 'https://renoroute.app',
       async purchase() {
         return { ok: true };
       },

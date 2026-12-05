@@ -18,7 +18,7 @@ type PublicEnv = {
   webBaseUrl?: string;
 };
 
-/** `/renoroute/app` from `EXPO_WEB_BASE_URL`. A missing value leaves `experiments.baseUrl` unset. */
+/** `/app` from `EXPO_WEB_BASE_URL`. A missing value leaves `experiments.baseUrl` unset. */
 export function normalizeWebBaseUrl(value: string | undefined): string | undefined {
   const trimmed = value?.trim() ?? '';
   if (trimmed.length === 0) {

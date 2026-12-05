@@ -16,11 +16,8 @@ test('Expo config reads product identifiers from BRAND', () => {
   assert.equal(config.web?.output, 'static');
   assert.equal(buildExpoConfig({}).experiments?.baseUrl, undefined);
   assert.equal(normalizeWebBaseUrl(undefined), undefined);
-  assert.equal(normalizeWebBaseUrl(' /renoroute/app/ '), '/renoroute/app');
-  assert.equal(
-    buildExpoConfig({ webBaseUrl: 'renoroute/app' }).experiments?.baseUrl,
-    '/renoroute/app',
-  );
+  assert.equal(normalizeWebBaseUrl(' /app/ '), '/app');
+  assert.equal(buildExpoConfig({ webBaseUrl: 'app' }).experiments?.baseUrl, '/app');
   assert.equal(JSON.stringify(config).includes('RénoRoute'), false);
   assert.equal(config.slug, BRAND.slug);
   assert.equal(config.scheme, BRAND.scheme);

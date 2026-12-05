@@ -8,7 +8,7 @@ Site statique (HTML/CSS/JS, aucune dépendance) qui reprend **le même design sy
 | `index.html`, `privacy.html`, `delete-account.html` | Pages générées (FR par défaut en statique, bascule FR/EN en JS) — **ne pas éditer à la main** |
 | `src/*.template.html` | Gabarits source |
 | `i18n.js` | Toutes les chaînes FR + EN (même règle que l'app : aucune chaîne en dur) |
-| `config.js` | **Seul point de configuration** : nom (miroir de `packages/shared/src/config/brand.ts`), courriel de contact, URL du site (`https://vernob.github.io/renoroute/`), prix testés, **endpoint du formulaire** |
+| `config.js` | **Seul point de configuration** : nom (miroir de `packages/shared/src/config/brand.ts`), courriel de contact, URL du site (`https://renoroute.app/`), prix testés, **endpoint du formulaire** |
 | `tokens.css` | Design tokens (miroir de l'app) · `styles.css` composants |
 | `app.js` | Langue, test de prix `?p=49` / `?p=99`, formulaire, accordéon FAQ (fonctionne sans GSAP) |
 | `motion.js` + `assets/vendor/gsap.min.js`, `ScrollTrigger.min.js` | Animations GSAP 3.15 auto-hébergées (licence standard sans frais). Désactivées si « Réduire les animations ». Voir `docs/landing-design-notes.md` |

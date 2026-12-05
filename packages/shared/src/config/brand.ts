@@ -10,7 +10,7 @@ export const BRAND = {
   androidPackage: 'ca.renoroute.app', // TODO(verify)
   supportEmail: 'support@renoroute.app', // placeholder — one-line change once inbox is confirmed
   legalEntity: 'TODO(verify)', // e.g. sole proprietorship or NB corporation name
-  websiteUrl: 'https://example.com', // TODO(verify)
+  websiteUrl: 'https://renoroute.app',
 } as const;
 
 export type Brand = typeof BRAND;

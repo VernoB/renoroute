@@ -305,10 +305,13 @@ export {
   isAllowedWebOrigin,
   LOCAL_SUPABASE_AUTH_CALLBACK,
   NATIVE_AUTH_CALLBACK,
+  LEGACY_PAGES_APP_BASE_PATH,
   PAGES_APP_BASE_PATH,
   PAGES_WEB_ORIGIN,
+  PRODUCTION_WEB_ORIGIN,
   redirectForPlatform,
   SUPABASE_PROJECT_REF,
+  WEB_APP_BASE_PATH,
   webAppBasePath,
 } from './auth/redirects.ts';
 export {
