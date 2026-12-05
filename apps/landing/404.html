@@ -6,7 +6,7 @@
 <title>RenoRoute</title>
 <script>
 (function () {
-  var prefix = '/renoroute/app';
+  var prefix = '/app';
   var path = location.pathname.replace(/\/+$/, '') || '/';
   var inApp = path === prefix || path.indexOf(prefix + '/') === 0;
   if (!inApp) return;
@@ -24,7 +24,7 @@
 </script>
 </head>
 <body>
-<p>Page introuvable. <a href="/renoroute/">Retour à l'accueil</a></p>
-<p>Page not found. <a href="/renoroute/">Back to the home page</a></p>
+<p>Page introuvable. <a href="/">Retour à l'accueil</a></p>
+<p>Page not found. <a href="/">Back to the home page</a></p>
 </body>
 </html>

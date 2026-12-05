@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const appBase = '/renoroute/app';
+const appBase = '/app';
 
 test.describe('English studio and configurator', () => {
   test.use({ locale: 'en-CA', viewport: { width: 390, height: 844 } });

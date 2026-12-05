@@ -60,7 +60,7 @@ jobs:
             exit 1
           fi
           mkdir -p _site
-          cp -r index.html privacy.html terms.html tokens.css styles.css config.js i18n.js app.js motion.js favicon.svg assets .nojekyll 404.html _site/
+          cp -r index.html privacy.html terms.html delete-account.html tokens.css styles.css config.js i18n.js app.js motion.js favicon.svg assets .nojekyll 404.html _site/
           base64 -d og-image.png.b64 > _site/og-image.png
           node --input-type=module <<'EOF'
           import { readFileSync, writeFileSync } from 'node:fs';
@@ -70,9 +70,7 @@ jobs:
             console.error('EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY are empty.');
             process.exit(1);
           }
-          const owner = String(process.env.GITHUB_REPOSITORY_OWNER ?? 'vernob').toLowerCase();
-          const repoName = String(process.env.GITHUB_REPOSITORY ?? `${owner}/renoroute`).split('/')[1] ?? 'renoroute';
-          const siteUrl = `https://${owner}.github.io/${repoName.toLowerCase()}/`;
+          const siteUrl = 'https://renoroute.app/';
           let text = readFileSync('_site/config.js', 'utf8');
           text = text.replace(/supabaseUrl:\s*''/, 'supabaseUrl: ' + JSON.stringify(url));
           text = text.replace(/supabaseAnonKey:\s*''/, 'supabaseAnonKey: ' + JSON.stringify(key));
@@ -86,6 +84,7 @@ jobs:
           let html = readFileSync(htmlPath, 'utf8');
           html = html.replaceAll('https://vernob.github.io/renoroute-landing/', siteUrl);
           html = html.replaceAll('https://vernob.github.io/renoroute/', siteUrl);
+          html = html.replaceAll('https://renoroute.app/', siteUrl);
           writeFileSync(htmlPath, html);
           EOF
       - name: Export Expo web
@@ -93,7 +92,7 @@ jobs:
           CI: '1'
           EXPO_NO_DOTENV: '1'
           EXPO_NO_TELEMETRY: '1'
-          EXPO_WEB_BASE_URL: /renoroute/app
+          EXPO_WEB_BASE_URL: /app
           EXPO_PUBLIC_APP_ENV: production
           EXPO_PUBLIC_E2E: '0'
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
@@ -121,7 +120,7 @@ jobs:
           test -f apps/landing/_site/.nojekyll
           test -f apps/landing/_site/app/index.html
           test -f apps/landing/_site/app/404.html
-          grep -q '/renoroute/app/' apps/landing/_site/app/index.html
+          grep -q '/app/' apps/landing/_site/app/index.html
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
         with:
           enablement: true

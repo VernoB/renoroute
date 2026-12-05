@@ -71,7 +71,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'node --experimental-strip-types scripts/serve-web-export.ts',
-      url: `${baseURL}/renoroute/app/`,
+      url: `${baseURL}/app/`,
       reuseExistingServer: false,
       timeout: 600_000,
       env: {

@@ -22,13 +22,25 @@ export const LOCAL_WEB_ORIGINS = [
 ] as const;
 
 /**
- * GitHub Pages project site. `window.location.origin` is this host.
- * The app is not at the host root. See `PAGES_APP_BASE_PATH`.
+ * Legacy GitHub Pages host without the custom domain.
+ * Prefer `PRODUCTION_WEB_ORIGIN`. Still allowed so old redirect URLs validate during cutover.
  */
 export const PAGES_WEB_ORIGIN = 'https://vernob.github.io';
 
-/** Path of the static Expo export on `PAGES_WEB_ORIGIN`. Not a prefix for every repo on that host. */
-export const PAGES_APP_BASE_PATH = '/renoroute/app';
+/**
+ * Path of the static Expo export on the custom domain (`https://renoroute.app/app/`).
+ * Also used as `EXPO_WEB_BASE_URL` / `experiments.baseUrl`.
+ */
+export const WEB_APP_BASE_PATH = '/app';
+
+/**
+ * @deprecated Use `WEB_APP_BASE_PATH`. Kept as an alias so existing imports keep working.
+ * On the legacy `PAGES_WEB_ORIGIN` host the real path is still `/renoroute/app`.
+ */
+export const PAGES_APP_BASE_PATH = WEB_APP_BASE_PATH;
+
+/** Path of the Expo export when served under `https://vernob.github.io/renoroute/`. */
+export const LEGACY_PAGES_APP_BASE_PATH = '/renoroute/app';
 
 /**
  * TODO(verify): no preview host is bought. `example.com` is reserved (RFC 2606).
@@ -36,17 +48,23 @@ export const PAGES_APP_BASE_PATH = '/renoroute/app';
  */
 export const PREVIEW_WEB_ORIGIN = 'https://preview.example.com';
 
-/** TODO(verify): same placeholder as `BRAND.websiteUrl` until a domain is bought. */
-export const PRODUCTION_WEB_ORIGIN = BRAND.websiteUrl;
+/** Custom domain for the landing + Expo web export (GitHub Pages). Bare origin. */
+export const PRODUCTION_WEB_ORIGIN = 'https://renoroute.app';
 
 export function webOrigins(): readonly string[] {
   return [...LOCAL_WEB_ORIGINS, PAGES_WEB_ORIGIN, PREVIEW_WEB_ORIGIN, PRODUCTION_WEB_ORIGIN];
 }
 
-/** Extra path on hosts where the app is not served at `/`. Empty for localhost and the placeholder domains. */
+/** Extra path on hosts where the app is not served at `/`. Empty for localhost and preview. */
 export function webAppBasePath(origin: string): string {
   const normalized = origin.trim().replace(/\/$/, '');
-  return normalized === PAGES_WEB_ORIGIN ? PAGES_APP_BASE_PATH : '';
+  if (normalized === PRODUCTION_WEB_ORIGIN) {
+    return WEB_APP_BASE_PATH;
+  }
+  if (normalized === PAGES_WEB_ORIGIN) {
+    return LEGACY_PAGES_APP_BASE_PATH;
+  }
+  return '';
 }
 
 export function authRedirectUrls(): readonly string[] {

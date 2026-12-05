@@ -4,12 +4,12 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { PAGES_APP_BASE_PATH } from '../packages/shared/src/auth/redirects.ts';
+import { WEB_APP_BASE_PATH } from '../packages/shared/src/auth/redirects.ts';
 import { prepareWebExport } from './prepare-web-export.ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.WEB_EXPORT_PORT ?? 8081);
-const basePath = PAGES_APP_BASE_PATH;
+const basePath = WEB_APP_BASE_PATH;
 const distDir = path.join(repoRoot, 'apps', 'mobile', 'dist-web');
 
 const types: Record<string, string> = {

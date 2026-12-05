@@ -9,7 +9,7 @@ const onePixelJpeg = Buffer.from(
   'base64',
 );
 
-const appBase = '/renoroute/app';
+const appBase = '/app';
 
 async function openSignedOut(page: Page, route: string) {
   const suffix = route.startsWith('/') ? route : `/${route}`;

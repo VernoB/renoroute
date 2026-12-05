@@ -3,7 +3,10 @@ export type SmtpConfig = {
   port: number;
   user: string;
   pass: string;
+  /** Envelope / MAIL FROM address only. */
   sender: string;
+  /** `From:` header value (may include a display name). */
+  senderHeader: string;
 };
 
 export type SmtpSocket = {
@@ -13,18 +16,40 @@ export type SmtpSocket = {
   startTls: () => Promise<void>;
 };
 
+/** Accepts `no-reply@renoroute.app` or `RenoRoute <no-reply@renoroute.app>`. */
+export function parseSmtpSender(raw: string): { address: string; header: string } | null {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.toLowerCase().includes('replace')) {
+    return null;
+  }
+  const angled = /^(.+?)\s*<([^<>\s]+@[^<>\s]+)>\s*$/.exec(trimmed);
+  const address = (angled?.[2] ?? trimmed).trim();
+  if (!address.includes('@') || /@example\.com$/i.test(address)) {
+    return null;
+  }
+  if (!angled && /\s/.test(address)) {
+    return null;
+  }
+  const display = angled?.[1]?.trim() ?? '';
+  const header = display.length > 0 ? `${display} <${address}>` : address;
+  return { address, header };
+}
+
 export function smtpConfigFromEnv(env: {
   SMTP_HOST?: string;
   SMTP_PORT?: string;
   SMTP_USER?: string;
   SMTP_PASS?: string;
   SMTP_SENDER?: string;
+  EMAIL_FROM?: string;
+  RESEND_FROM?: string;
 }): SmtpConfig | null {
   const host = env.SMTP_HOST?.trim() ?? '';
   const port = Number(env.SMTP_PORT);
   const user = env.SMTP_USER?.trim() ?? '';
   const pass = env.SMTP_PASS ?? '';
-  const sender = env.SMTP_SENDER?.trim() ?? '';
+  const senderRaw = (env.SMTP_SENDER ?? env.EMAIL_FROM ?? env.RESEND_FROM ?? '').trim();
+  const sender = parseSmtpSender(senderRaw);
   if (
     host.length === 0 ||
     host.includes('replace') ||
@@ -34,12 +59,18 @@ export function smtpConfigFromEnv(env: {
     user.includes('replace') ||
     pass.length === 0 ||
     pass.includes('replace') ||
-    !sender.includes('@') ||
-    sender.includes('replace')
+    sender === null
   ) {
     return null;
   }
-  return { host, port, user, pass, sender };
+  return {
+    host,
+    port,
+    user,
+    pass,
+    sender: sender.address,
+    senderHeader: sender.header,
+  };
 }
 
 function encodeHeader(value: string): string {
@@ -102,7 +133,7 @@ export async function sendSmtp(
   await command(socket, `RCPT TO:<${message.to}>`, '250');
   await command(socket, 'DATA', '354');
   const data = [
-    `From: ${config.sender}`,
+    `From: ${config.senderHeader}`,
     `To: ${message.to}`,
     `Subject: ${encodeHeader(message.subject)}`,
     'MIME-Version: 1.0',

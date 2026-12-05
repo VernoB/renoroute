@@ -12,7 +12,7 @@ Schéma de l'app : `renoroute://` (`packages/shared/src/config/brand.ts`). Redir
    - iOS (`ca.renoroute.app`)
    - Android (`ca.renoroute.app` + empreinte SHA-1 du keystore de Brown)
 3. Redirect Web / Supabase : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback` et, en local, `http://127.0.0.1:54321/auth/v1/callback`.
-4. Origines JavaScript web : `http://127.0.0.1:8081`, `http://localhost:8081`, `http://127.0.0.1:8091`, `http://localhost:8091`, `https://preview.example.com`, `https://example.com` (**TODO(verify)** pour les deux hôtes `example.com`).
+4. Origines JavaScript web : `http://127.0.0.1:8081`, `http://localhost:8081`, `http://127.0.0.1:8091`, `http://localhost:8091`, `https://renoroute.app`, `https://preview.example.com` (**TODO(verify)** pour le hôte preview).
 5. Redirect natif : `renoroute://auth/callback`
 6. Scopes : `openid`, `email`, `profile` seulement.
 7. Coller l'id Web dans `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` et l'id iOS dans `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (`.env.local` + secrets EAS). Activer le fournisseur Google dans Supabase Auth avec le **secret Web** (secret Supabase, jamais dans l'app).
@@ -30,7 +30,7 @@ Schéma de l'app : `renoroute://` (`packages/shared/src/config/brand.ts`). Redir
 TikTok n'est **pas** un fournisseur natif Supabase. L'app ouvre Login Kit (OAuth 2.0 + PKCE). L'Edge Function `tiktok-auth` échange le code.
 
 1. Ouvrir TikTok for Developers → créer une app Login Kit.
-2. Redirect : `renoroute://auth/callback`, plus les callbacks web listés en section 5b (`http://127.0.0.1:8081/auth/callback`, `http://localhost:8081/auth/callback`, `https://preview.example.com/auth/callback`, `https://example.com/auth/callback`).
+2. Redirect : `renoroute://auth/callback`, plus les callbacks web listés en section 5b (`http://127.0.0.1:8081/auth/callback`, `http://localhost:8081/auth/callback`, `https://renoroute.app/app/auth/callback`, `https://preview.example.com/auth/callback`).
 3. Scopes demandés : `user.info.basic`. **TODO(verify)** : le nom exact du scope courriel chez TikTok ; sans courriel, l'app refuse et propose l'OTP.
 4. Client key → `EXPO_PUBLIC_TIKTOK_CLIENT_KEY`.
 5. Client secret → `supabase secrets set TIKTOK_CLIENT_SECRET=…` seulement.
@@ -49,15 +49,15 @@ Un seul projet pour l'app mobile, Expo web et la liste d'attente du site. URL pu
 
 1. Authentication → Providers : activer Email (OTP), Google, Facebook, Apple.
 2. Authentication → URL Configuration :
-   - Site URL : `https://vernob.github.io/renoroute/app` (l'app web sur GitHub Pages). `https://example.com` reste un placeholder **TODO(verify)** jusqu'à un domaine acheté ; ne pas l'utiliser comme Site URL.
+   - Site URL : `https://renoroute.app/app` (app web sur le domaine personnalisé GitHub Pages).
    - Redirect URLs, une ligne chacune :
      - `http://127.0.0.1:8081/auth/callback`
      - `http://localhost:8081/auth/callback`
      - `http://127.0.0.1:8091/auth/callback`
      - `http://localhost:8091/auth/callback`
-     - `https://vernob.github.io/renoroute/app/auth/callback`
+     - `https://renoroute.app/app/auth/callback`
+     - `https://vernob.github.io/renoroute/app/auth/callback` (legacy, à retirer après la bascule)
      - `https://preview.example.com/auth/callback`
-     - `https://example.com/auth/callback`
      - `renoroute://auth/callback`
 3. Secrets Edge : `TIKTOK_CLIENT_SECRET` (et `TIKTOK_CLIENT_KEY` si différent de la valeur publique).
 4. `tiktok-auth` a `verify_jwt = false` (l'utilisateur n'est pas encore connecté).
@@ -70,47 +70,46 @@ Le callback des fournisseurs Google, Facebook et Apple est `{SUPABASE_URL}/auth/
 
 ## 5b. Checklist — une case par URL ou secret
 
-Remplacer `https://preview.example.com` et `https://example.com` quand les domaines existent (**TODO(verify)**). Ne pas créer les comptes à la place de Brown. Ne pas lancer `supabase config push`.
+Remplacer `https://preview.example.com` quand un hôte preview existe (**TODO(verify)**). Ne pas créer les comptes à la place de Brown. Ne pas lancer `supabase config push`. DNS et domaine personnalisé Pages : Brown seulement.
 
-- [ ] Supabase → Authentication → URL Configuration → Site URL : `https://vernob.github.io/renoroute/app`
+- [ ] Supabase → Authentication → URL Configuration → Site URL : `https://renoroute.app/app`
 - [ ] Supabase → Redirect URLs : `http://127.0.0.1:8081/auth/callback`
 - [ ] Supabase → Redirect URLs : `http://localhost:8081/auth/callback`
 - [ ] Supabase → Redirect URLs : `http://127.0.0.1:8091/auth/callback`
 - [ ] Supabase → Redirect URLs : `http://localhost:8091/auth/callback`
+- [ ] Supabase → Redirect URLs : `https://renoroute.app/app/auth/callback`
 - [ ] Supabase → Redirect URLs : `https://vernob.github.io/renoroute/app/auth/callback`
 - [ ] Supabase → Redirect URLs : `https://preview.example.com/auth/callback`
-- [ ] Supabase → Redirect URLs : `https://example.com/auth/callback`
 - [ ] Supabase → Redirect URLs : `renoroute://auth/callback`
-- [ ] Ne pas ajouter `https://vernob.github.io/auth/callback` ni un joker sur `https://vernob.github.io`.
+- [ ] Ne pas ajouter `https://renoroute.app/auth/callback` ni un joker sur `https://renoroute.app`.
 - [ ] Google Cloud → Authorized redirect URI : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
 - [ ] Google Cloud → Authorized redirect URI : `http://127.0.0.1:54321/auth/v1/callback`
 - [ ] Google Cloud → Authorized JavaScript origin : `http://127.0.0.1:8081`
 - [ ] Google Cloud → Authorized JavaScript origin : `http://localhost:8081`
 - [ ] Google Cloud → Authorized JavaScript origin : `http://127.0.0.1:8091`
 - [ ] Google Cloud → Authorized JavaScript origin : `http://localhost:8091`
+- [ ] Google Cloud → Authorized JavaScript origin : `https://renoroute.app`
 - [ ] Google Cloud → Authorized JavaScript origin : `https://preview.example.com`
-- [ ] Google Cloud → Authorized JavaScript origin : `https://example.com`
-- [ ] Google Cloud → Authorized JavaScript origin : `https://vernob.github.io`
 - [ ] Google iOS et Android : schéma `renoroute://auth/callback` (pas de secret dans l'app)
 - [ ] Meta → Valid OAuth Redirect URI : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
 - [ ] Meta → Valid OAuth Redirect URI : `http://127.0.0.1:54321/auth/v1/callback`
-- [ ] Meta → App Domain : `example.com`
+- [ ] Meta → App Domain : `renoroute.app`
 - [ ] Meta → App Domain : `preview.example.com`
-- [ ] Meta → Site URL : `https://example.com`
+- [ ] Meta → Site URL : `https://renoroute.app`
 - [ ] TikTok Login Kit → Redirect URI : `renoroute://auth/callback`
 - [ ] TikTok Login Kit → Redirect URI : `http://127.0.0.1:8081/auth/callback`
 - [ ] TikTok Login Kit → Redirect URI : `http://localhost:8081/auth/callback`
 - [ ] TikTok Login Kit → Redirect URI : `http://127.0.0.1:8091/auth/callback`
 - [ ] TikTok Login Kit → Redirect URI : `http://localhost:8091/auth/callback`
+- [ ] TikTok Login Kit → Redirect URI : `https://renoroute.app/app/auth/callback`
 - [ ] TikTok Login Kit → Redirect URI : `https://preview.example.com/auth/callback`
-- [ ] TikTok Login Kit → Redirect URI : `https://example.com/auth/callback`
 - [ ] TikTok Login Kit → Redirect URI : `https://vernob.github.io/renoroute/app/auth/callback`
 - [ ] Apple Services ID → Return URL : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`
-- [ ] Apple Services ID → domaine : `example.com`
+- [ ] Apple Services ID → domaine : `renoroute.app`
 - [ ] Stripe (mode test) → le webhook existant : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/stripe-webhook`. Événements : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Secret `STRIPE_WEBHOOK_SECRET` et clé test `STRIPE_SECRET_KEY` dans les secrets Supabase. Jamais de clé live. Pas de second endpoint.
 - [ ] RevenueCat → webhook : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/revenuecat-webhook`. Header `Authorization` = `REVENUECAT_WEBHOOK_AUTH`.
 - [ ] Déployer `send-email`, puis Supabase → Authentication → Hooks → Send Email → HTTPS : `https://ujqqgsxpnwrqyqsosdnt.supabase.co/functions/v1/send-email`. Secret `SEND_EMAIL_HOOK_SECRET` (`v1,whsec_…`) dans les secrets Supabase. Ne pas activer ce hook en local.
-- [ ] Secrets SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SENDER`) dans les secrets Supabase. Sans eux le hook répond `smtp_unconfigured`. SPF/DKIM restent à faire (M1-04).
+- [ ] Secrets SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, et `SMTP_SENDER` ou repli `EMAIL_FROM` / `RESEND_FROM`) dans les secrets Supabase. Sans eux le hook répond `smtp_unconfigured`. SPF/DKIM restent à faire (M1-04).
 - [ ] EAS et GitHub `github-pages` : `EXPO_PUBLIC_SUPABASE_URL` = `https://ujqqgsxpnwrqyqsosdnt.supabase.co`
 - [ ] EAS et GitHub `github-pages` : `EXPO_PUBLIC_SUPABASE_ANON_KEY` = clé anon / publishable du même projet
 

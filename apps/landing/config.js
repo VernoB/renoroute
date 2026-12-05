@@ -11,8 +11,8 @@ window.RR_CONFIG = {
     nameParts: ['Reno', 'Route'],   // logo wordmark split (second part in primary colour)
     legalEntity: 'Phaneroo Ventures',  // TODO(verify) — kept from the original landing page
   },
-  siteUrl: 'https://vernob.github.io/renoroute/', // project site; the workflow rewrites this from GITHUB_REPOSITORY at deploy time
-  contactEmail: 'hello@example.com', // TODO: replace with a real mailbox before running ads
+  siteUrl: 'https://renoroute.app/', // custom domain on GitHub Pages; workflow keeps this value
+  contactEmail: 'support@renoroute.app', // mirror BRAND.supportEmail — placeholder until inbox confirmed
 
   // Price test: ?p=49 or ?p=99 (anything else -> defaultPrice)
   prices: ['49', '99'],

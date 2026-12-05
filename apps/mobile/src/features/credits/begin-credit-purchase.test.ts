@@ -8,7 +8,7 @@ test('ios never opens web checkout for credits', async () => {
   const result = await beginCreditPurchase({
     platform: 'ios',
     productCode: 'renoroute_credits_10',
-    returnOrigin: 'https://example.com',
+    returnOrigin: 'https://renoroute.app',
     purchase: async () => ({ ok: true }),
     requestCheckout: async () => {
       checkout = true;
@@ -29,7 +29,7 @@ test('android never opens web checkout for credits', async () => {
   await beginCreditPurchase({
     platform: 'android',
     productCode: 'renoroute_credits_30',
-    returnOrigin: 'https://example.com',
+    returnOrigin: 'https://renoroute.app',
     purchase: async () => ({ ok: false, reason: 'cancelled' }),
     requestCheckout: async () => {
       opened = true;

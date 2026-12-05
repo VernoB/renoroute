@@ -194,7 +194,7 @@ Deno.test('rejects a live Stripe key and an unknown return origin', async () => 
     {
       planId: 'plan-1',
       productCode: 'renoroute_plan_standard',
-      returnOrigin: 'https://vernob.github.io',
+      returnOrigin: 'https://renoroute.app',
     },
     ownerId,
     store(),
@@ -211,13 +211,13 @@ Deno.test('rejects a live Stripe key and an unknown return origin', async () => 
   }
   if (
     pages[0] !==
-    'https://vernob.github.io/renoroute/app/plan/payment-result?status=success&planId=plan-1&session_id={CHECKOUT_SESSION_ID}'
+    'https://renoroute.app/app/plan/payment-result?status=success&planId=plan-1&session_id={CHECKOUT_SESSION_ID}'
   ) {
     throw new Error(`pages success url was ${pages[0] ?? ''}`);
   }
   if (
     pages[1] !==
-    'https://vernob.github.io/renoroute/app/plan/payment-result?status=cancel&planId=plan-1'
+    'https://renoroute.app/app/plan/payment-result?status=cancel&planId=plan-1'
   ) {
     throw new Error(`pages cancel url was ${pages[1] ?? ''}`);
   }

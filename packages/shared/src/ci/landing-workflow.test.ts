@@ -34,19 +34,23 @@ describe('landing pages workflow', () => {
     assert.doesNotMatch(workflow, /if \(!url && !key\) process\.exit\(0\)/);
     assert.match(workflow, /apps\/mobile\/\*\*/);
     assert.match(workflow, /expo export --platform web --output-dir dist-web/);
-    assert.match(workflow, /EXPO_WEB_BASE_URL: \/renoroute\/app/);
+    assert.match(workflow, /EXPO_WEB_BASE_URL: \/app/);
     assert.match(workflow, /EXPO_NO_DOTENV: '1'/);
     assert.match(workflow, /EXPO_PUBLIC_APP_ENV: production/);
     assert.match(workflow, /EXPO_PUBLIC_E2E: '0'/);
     assert.match(workflow, /apps\/landing\/_site\/app/);
     assert.match(workflow, /404\.html/);
+    assert.match(workflow, /delete-account\.html/);
     assert.doesNotMatch(workflow, /EXPO_PUBLIC_REVENUECAT/);
-    assert.match(config, /https:\/\/vernob\.github\.io\/renoroute\//);
+    assert.match(config, /https:\/\/renoroute\.app\//);
     assert.doesNotMatch(config, /renoroute-landing/);
+    assert.doesNotMatch(workflow, /EXPO_WEB_BASE_URL: \/renoroute\/app/);
     assert.equal(
       existsSync(path.join(repoRoot, 'apps/landing/.github/workflows/pages.yml')),
       false,
     );
+    assert.equal(existsSync(path.join(repoRoot, 'apps/landing/CNAME')), false);
+    assert.equal(existsSync(path.join(repoRoot, 'CNAME')), false);
   });
 
   it('landing copy names New Brunswick and Nova Scotia and drops the provisional name', () => {
@@ -59,6 +63,11 @@ describe('landing pages workflow', () => {
     assert.doesNotMatch(i18n, /RénoRoute/);
     assert.doesNotMatch(index, /renoroute-landing/);
     assert.doesNotMatch(index, /nom provisoire/);
-    assert.match(index, /https:\/\/vernob\.github\.io\/renoroute\//);
+    assert.match(index, /https:\/\/renoroute\.app\//);
+    assert.doesNotMatch(index, /vernob\.github\.io\/renoroute/);
+    assert.match(i18n, /ctaOpenApp:\s*"Ouvrir l'app"/);
+    assert.match(i18n, /ctaOpenApp:\s*'Open the app'/);
+    assert.match(index, /href="\.\/app\/"/);
+    assert.doesNotMatch(index, /[A-Z0-9._%+-]+@example\.com/i);
   });
 });

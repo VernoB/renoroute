@@ -1,18 +1,22 @@
-# App web Expo sur le même GitHub Pages
+# App web Expo sur GitHub Pages (domaine `renoroute.app`)
 
 Le workflow `.github/workflows/landing-pages.yml` publie la landing à la racine et l'export web sous `/app`. Aucun compte n'est créé par le code, et la production Supabase n'est pas modifiée : Brown ajoute les URL d'auth dans le tableau (voir plus bas).
 
+Le domaine personnalisé et le DNS sont posés **par Brown** dans les réglages du dépôt GitHub Pages. Pas de fichier `CNAME` dans le dépôt : le déploiement passe par Actions (`upload-pages-artifact` / `deploy-pages`), pas par une branche `gh-pages`.
+
 ## Où la poser
 
-Le site public est un site de projet : `https://vernob.github.io/renoroute/`. La landing reste à la racine. L'export web va dans un sous-dossier, pour ne pas écraser `index.html`.
+URL publique : `https://renoroute.app/`. La landing reste à la racine. L'export web va dans un sous-dossier, pour ne pas écraser `index.html`.
 
-URL prévue : `https://vernob.github.io/renoroute/app/`
+URL de l'app : `https://renoroute.app/app/`
 
-`experiments.baseUrl` doit donc valoir `/renoroute/app`, pas `/app`. Sans le nom du dépôt, les fichiers JS cherchent `/app/...` à la racine du domaine `vernob.github.io` et répondent 404.
+`experiments.baseUrl` doit valoir `/app`. Le job Pages pose `EXPO_WEB_BASE_URL=/app`. Il faut réexporter si cette valeur change.
 
-Ce champ est lu seulement à l'export. `expo start --web` continue de servir `/` en local parce que `experiments.baseUrl` n'est posé que si `EXPO_WEB_BASE_URL` est défini (`apps/mobile/app.config.ts`). Le job Pages pose `EXPO_WEB_BASE_URL=/renoroute/app`. Il faut réexporter si cette valeur change.
+Ce champ est lu seulement à l'export. `expo start --web` continue de servir `/` en local parce que `experiments.baseUrl` n'est posé que si `EXPO_WEB_BASE_URL` est défini (`apps/mobile/app.config.ts`).
 
-Un rafraîchissement sur une route dynamique (`/plan/<id>`) n'a pas de fichier HTML. `apps/landing/404.html` est la page 404 du site. Si le chemin commence par `/renoroute/app`, elle charge `/renoroute/app/index.html` sans changer l'adresse. L'export copie aussi ce `index.html` vers `app/404.html` et ajoute `<base href="/renoroute/app/">`. `.nojekyll` reste à la racine pour que GitHub Pages serve le dossier `_expo`.
+Un rafraîchissement sur une route dynamique (`/plan/<id>`) n'a pas de fichier HTML. `apps/landing/404.html` est la page 404 du site. Si le chemin commence par `/app`, elle charge `/app/index.html` sans changer l'adresse. L'export copie aussi ce `index.html` vers `app/404.html` et ajoute `<base href="/app/">`. `.nojekyll` reste à la racine pour que GitHub Pages serve le dossier `_expo`.
+
+L'ancien hôte projet `https://vernob.github.io/renoroute/` reste accepté dans l'allow-list d'auth pendant la bascule (`LEGACY_PAGES_APP_BASE_PATH`), mais le site public et les docs pointent vers `https://renoroute.app/`.
 
 ## Build, mêmes variables que l'app
 
@@ -28,6 +32,7 @@ Variables d'environnement du job. Les deux premières viennent de l'environnemen
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY` = `vars.EXPO_PUBLIC_SUPABASE_ANON_KEY`
 - `EXPO_PUBLIC_APP_ENV` = `production` (écrit par le workflow, pas une variable à créer)
 - `EXPO_PUBLIC_E2E` = `0`
+- `EXPO_WEB_BASE_URL` = `/app`
 
 Optionnelles, lues seulement si elles sont posées dans le même environnement : `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `EXPO_PUBLIC_DEFAULT_LOCALE`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_FACEBOOK_APP_ID`, `EXPO_PUBLIC_TIKTOK_CLIENT_KEY`. Aucune clé RevenueCat. Aucun module natif n'est exigé pour l'export web.
 
@@ -35,22 +40,22 @@ Copier `apps/mobile/dist-web` vers `apps/landing/_site/app` avant `upload-pages-
 
 ## Redirection Auth
 
-`window.location.origin` sur Pages vaut `https://vernob.github.io`. `redirectForPlatform('web', origin)` dans `packages/shared/src/auth/redirects.ts` ajoute `/renoroute/app` pour cette origine seulement et produit :
+`window.location.origin` sur le domaine personnalisé vaut `https://renoroute.app`. `redirectForPlatform('web', origin)` dans `packages/shared/src/auth/redirects.ts` ajoute `/app` pour cette origine et produit :
 
-`https://vernob.github.io/renoroute/app/auth/callback`
+`https://renoroute.app/app/auth/callback`
 
-`https://vernob.github.io/auth/callback` reste refusé. Les origines localhost ne reçoivent pas ce préfixe. Stripe Checkout, pour la même origine, renvoie vers `https://vernob.github.io/renoroute/app/plan/payment-result`.
+`https://renoroute.app/auth/callback` reste refusé. Les origines localhost ne reçoivent pas ce préfixe. Stripe Checkout, pour la même origine, renvoie vers `https://renoroute.app/app/plan/payment-result`.
 
 ## Ce que Brown ajoute dans Supabase
 
 Authentication → URL Configuration :
 
-- Site URL : `https://vernob.github.io/renoroute/app`
-- Redirect URLs, une ligne exacte : `https://vernob.github.io/renoroute/app/auth/callback`
+- Site URL : `https://renoroute.app/app`
+- Redirect URLs, une ligne exacte : `https://renoroute.app/app/auth/callback`
 
-Ne pas ajouter `https://vernob.github.io/auth/callback`. Ne pas élargir l'origine `https://vernob.github.io` : elle couvrirait n'importe quel dépôt de ce compte. Garder les URL localhost et `renoroute://auth/callback`.
+Ne pas ajouter `https://renoroute.app/auth/callback`. Garder les URL localhost et `renoroute://auth/callback`. Pendant la bascule, l'URL legacy `https://vernob.github.io/renoroute/app/auth/callback` peut rester listée.
 
-Les fournisseurs Google, Apple et Meta gardent le callback Supabase déjà documenté dans `docs/auth-setup.md` (`https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`). L'origine JavaScript Google pour ce site est `https://vernob.github.io`. TikTok Login Kit reçoit l'URL de l'app, pas celle de Supabase : `https://vernob.github.io/renoroute/app/auth/callback`.
+Les fournisseurs Google, Apple et Meta gardent le callback Supabase déjà documenté dans `docs/auth-setup.md` (`https://ujqqgsxpnwrqyqsosdnt.supabase.co/auth/v1/callback`). L'origine JavaScript Google pour ce site est `https://renoroute.app`. TikTok Login Kit reçoit l'URL de l'app, pas celle de Supabase : `https://renoroute.app/app/auth/callback`.
 
 L'OTP courriel de l'app est un code à 6 chiffres (`verifyOtp`), pas un lien. La Site URL sert de repli si un modèle de courriel construit quand même une adresse.
 

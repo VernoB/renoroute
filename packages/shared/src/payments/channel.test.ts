@@ -31,14 +31,19 @@ test('store apps cannot open web checkout and a bad return origin is dropped', (
   assert.equal(urls?.successUrl.includes('{CHECKOUT_SESSION_ID}'), true);
   assert.equal(urls?.successUrl.startsWith('http://127.0.0.1:8081/plan/payment-result'), true);
   assert.equal(webCheckoutUrls('https://evil.example', 'plan-1'), null);
-  const pages = webCheckoutUrls('https://vernob.github.io', 'plan-1');
+  const production = webCheckoutUrls('https://renoroute.app', 'plan-1');
   assert.equal(
-    pages?.successUrl,
-    'https://vernob.github.io/renoroute/app/plan/payment-result?status=success&planId=plan-1&session_id={CHECKOUT_SESSION_ID}',
+    production?.successUrl,
+    'https://renoroute.app/app/plan/payment-result?status=success&planId=plan-1&session_id={CHECKOUT_SESSION_ID}',
   );
   assert.equal(
-    pages?.cancelUrl,
-    'https://vernob.github.io/renoroute/app/plan/payment-result?status=cancel&planId=plan-1',
+    production?.cancelUrl,
+    'https://renoroute.app/app/plan/payment-result?status=cancel&planId=plan-1',
+  );
+  const legacyPages = webCheckoutUrls('https://vernob.github.io', 'plan-1');
+  assert.equal(
+    legacyPages?.successUrl,
+    'https://vernob.github.io/renoroute/app/plan/payment-result?status=success&planId=plan-1&session_id={CHECKOUT_SESSION_ID}',
   );
   assert.deepEqual(
     resolveCheckoutUrls(
