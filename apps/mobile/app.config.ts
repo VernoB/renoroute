@@ -61,6 +61,7 @@ export function buildExpoConfig(env: PublicEnv): ExpoConfig {
       'expo-audio',
       {
         microphonePermission: microphonePermission(),
+        enableBackgroundPlayback: false,
         enableBackgroundRecording: false,
       },
     ],
@@ -100,6 +101,10 @@ export function buildExpoConfig(env: PublicEnv): ExpoConfig {
         backgroundImage: './assets/images/android-icon-background.png',
         monochromeImage: './assets/images/android-icon-monochrome.png',
       },
+      blockedPermissions: [
+        'android.permission.FOREGROUND_SERVICE',
+        'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+      ],
       predictiveBackGestureEnabled: false,
     },
     web: {
