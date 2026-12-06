@@ -17,6 +17,7 @@ import { PostHogProvider } from 'posthog-react-native';
 import { analytics, captureAppOpened } from '@/lib/analytics';
 import { AuthProvider } from '@/lib/auth/session-provider';
 import { RevenueCatProvider } from '@/features/payments/revenuecat-provider';
+import { WebShell } from '@/lib/layout/web-shell';
 import { hydrateLocale } from '@/lib/locale-preference';
 import { wrapWithSentry } from '@/lib/sentry';
 
@@ -56,7 +57,9 @@ export function RootLayout() {
     <AuthProvider>
       <RevenueCatProvider>
         <SafeAreaProvider>
-          <Stack screenOptions={{ headerShown: false }} />
+          <WebShell>
+            <Stack screenOptions={{ headerShown: false }} />
+          </WebShell>
         </SafeAreaProvider>
       </RevenueCatProvider>
     </AuthProvider>

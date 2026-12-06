@@ -12,6 +12,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { flowContentClassName, flowContentStyle } from '@/lib/layout/screen-layout';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
+
 import { ProvincePicker } from './_province-picker';
 import { UtilityPicker } from './_utility-picker';
 
@@ -25,6 +28,7 @@ export function ProfileScreen({
   onSave: (value: ProfileInput, notifyWhenReady: boolean) => Promise<ProfileSaveResult>;
 }) {
   const { t } = useTranslation();
+  const { useDesktopLayout } = useBreakpoint();
   const [fullName, setFullName] = useState('');
   const [postalCodeFsa, setPostalCodeFsa] = useState('');
   const [province, setProvince] = useState<CanadianProvince | null>(null);
@@ -66,7 +70,11 @@ export function ProfileScreen({
   const coverage = province ? provinceCoverage(province) : null;
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pb-8 pt-6">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName={flowContentClassName(useDesktopLayout)}
+      contentContainerStyle={flowContentStyle(useDesktopLayout)}
+    >
       <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
         {t('profile.title')}
       </Text>

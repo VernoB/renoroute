@@ -15,6 +15,9 @@ import { useForm, type Resolver, type UseFormSetValue } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { flowContentClassName, flowContentStyle } from '@/lib/layout/screen-layout';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
+
 const TOTAL_STEPS = 8;
 
 const STEP_KEYS = [
@@ -58,6 +61,7 @@ export function IntakeWizard(props: IntakeWizardProps) {
 
 function IntakeWizardForm({ initialValues, initialStep, onChange, onComplete }: IntakeWizardProps) {
   const { t } = useTranslation();
+  const { useDesktopLayout } = useBreakpoint();
   const [step, setStep] = useState(() => clampStep(initialStep));
   const [monthlyCost, setMonthlyCost] = useState(() =>
     monthlyFromAnnual(initialValues?.annualEnergyCostCad ?? null),
@@ -93,7 +97,11 @@ function IntakeWizardForm({ initialValues, initialStep, onChange, onComplete }: 
   }
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pb-8 pt-6">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName={flowContentClassName(useDesktopLayout)}
+      contentContainerStyle={flowContentStyle(useDesktopLayout)}
+    >
       <Text
         accessibilityRole="header"
         className="font-display text-h1 text-neutral-900"

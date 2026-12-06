@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BRAND } from '@renoroute/shared/config/brand';
 import type { AppLocale } from '@renoroute/shared/i18n';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -24,7 +24,9 @@ import {
   onboardingMotion,
   onboardingStepKeys,
 } from '@/features/onboarding/onboarding';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
 import { setAppLocale } from '@/lib/locale-preference';
+import { colors } from '@/theme/tokens';
 
 const locales = ['fr', 'en'] as const satisfies readonly AppLocale[];
 
@@ -48,6 +50,7 @@ export function WelcomeScreen({
   onPressFeedback?: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const { useDesktopLayout, useWideLayout } = useBreakpoint();
   const current = i18n.resolvedLanguage === 'en' ? 'en' : 'fr';
   const motion = onboardingMotion(reduceMotion);
   const [step, setStep] = useState(0);
@@ -108,6 +111,283 @@ export function WelcomeScreen({
       : FadeIn.duration(motion.durationMs);
   }
 
+  const localeToggle = (
+    <View className="relative h-12 w-[216px] flex-row rounded-full border border-neutral-400 bg-surface p-1">
+      <Animated.View
+        className="absolute top-1 h-10 w-[104px] rounded-full bg-primary-700"
+        style={localeIndicator}
+      />
+      {locales.map((locale) => {
+        const selected = current === locale;
+        return (
+          <Pressable
+            accessibilityLabel={t(`locale.${locale}`)}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            className="z-10 h-10 w-[104px] items-center justify-center"
+            key={locale}
+            onPress={() => {
+              onPressFeedback?.();
+              void setAppLocale(locale);
+            }}
+            testID={`locale-${locale}`}
+          >
+            <Text
+              className={
+                selected
+                  ? 'font-inter-semibold text-button text-surface'
+                  : 'font-inter-semibold text-button text-neutral-900'
+              }
+            >
+              {t(`locale.${locale}`)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  const voiceToggle = (
+    <Animated.View style={voiceStyle}>
+      <Pressable
+        accessibilityLabel={voiceEnabled ? t('onboarding.voiceOff') : t('onboarding.voiceOn')}
+        accessibilityRole="button"
+        accessibilityState={{ selected: voiceEnabled }}
+        className={`min-h-12 items-center justify-center self-start rounded-full px-4 ${
+          voiceEnabled ? 'bg-primary-700' : 'border border-neutral-400 bg-surface'
+        }`}
+        onPress={() => {
+          onPressFeedback?.();
+          onToggleVoice();
+        }}
+        testID="onboarding-voice"
+      >
+        <Text
+          className={
+            voiceEnabled
+              ? 'font-inter-semibold text-button text-surface'
+              : 'font-inter-semibold text-button text-neutral-900'
+          }
+        >
+          {voiceEnabled ? t('onboarding.voiceOff') : t('onboarding.voiceOn')}
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+
+  const skipLink = (
+    <Pressable
+      accessibilityLabel={t('onboarding.skip')}
+      accessibilityRole="button"
+      className="min-h-12 min-w-[44px] items-center justify-center px-3"
+      onPress={onSkip}
+      testID="onboarding-skip"
+    >
+      <Text className="font-inter-semibold text-button text-primary-700">
+        {t('onboarding.skip')}
+      </Text>
+    </Pressable>
+  );
+
+  const accountLink = (
+    <Pressable
+      accessibilityLabel={t('auth.alreadyHaveAccount')}
+      accessibilityRole="link"
+      className="min-h-12 items-center justify-center px-3"
+      onPress={onStart}
+      testID="welcome-account-link"
+    >
+      <Text className="font-inter text-body text-primary-700">{t('auth.alreadyHaveAccount')}</Text>
+    </Pressable>
+  );
+
+  const copyBlock = (
+    <>
+      <Animated.View entering={enter(1)}>
+        <Text className="font-inter text-caption text-primary-700">{t('onboarding.eyebrow')}</Text>
+        <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
+          {BRAND.name}
+        </Text>
+        <Text className="mt-1 font-display text-h2 text-neutral-900">
+          {t('onboarding.heroTitle')}
+        </Text>
+      </Animated.View>
+      <Animated.View entering={enter(2)}>
+        <Text className="font-inter text-body text-neutral-900">{t('onboarding.valuePromise')}</Text>
+      </Animated.View>
+    </>
+  );
+
+  const stepBlock = (
+    <View
+      onTouchEnd={(event) => {
+        const delta = event.nativeEvent.pageX - swipeX.current;
+        if (delta < -48) {
+          go(step + 1);
+        } else if (delta > 48) {
+          go(step - 1);
+        }
+      }}
+      onTouchStart={(event) => {
+        swipeX.current = event.nativeEvent.pageX;
+      }}
+    >
+      {!useWideLayout ? (
+        <OnboardingArt
+          large={useDesktopLayout}
+          progress={progress}
+          reduceMotion={reduceMotion}
+          step={step}
+        />
+      ) : null}
+      <Animated.View
+        entering={
+          motion.premium
+            ? FadeInDown.duration(motion.durationMs).easing(easeOut)
+            : FadeIn.duration(motion.durationMs)
+        }
+        exiting={motion.premium ? FadeOutUp.duration(180) : FadeOut.duration(120)}
+        key={step}
+        testID={`onboarding-step-${step}`}
+      >
+        <Text className="mt-3 font-display text-h2 text-neutral-900">{t(keys.title)}</Text>
+        <Text className="mt-2 font-inter text-body text-neutral-900">{t(keys.body)}</Text>
+      </Animated.View>
+    </View>
+  );
+
+  const dots = (
+    <Animated.View
+      accessibilityLabel={t('onboarding.stepLabel', {
+        current: step + 1,
+        total: ONBOARDING_STEPS.length,
+      })}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 1, max: ONBOARDING_STEPS.length, now: step + 1 }}
+      className="flex-row items-center gap-2"
+      entering={enter(4)}
+      testID="onboarding-dots"
+    >
+      {ONBOARDING_STEPS.map((id, index) => (
+        <ProgressDot index={index} key={id} progress={progress} />
+      ))}
+    </Animated.View>
+  );
+
+  const actions = (
+    <View className={useWideLayout ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
+      {nextOnboardingStep(step) !== 'done' ? (
+        <Animated.View
+          className={useWideLayout ? 'w-full max-w-[320px]' : undefined}
+          entering={enter(5)}
+          style={nextPressStyle}
+        >
+          <Pressable
+            accessibilityLabel={t('onboarding.next')}
+            accessibilityRole="button"
+            className="min-h-12 items-center justify-center rounded-lg border border-neutral-400 bg-surface px-4"
+            onPress={() => go(step + 1)}
+            onPressIn={() => scalePress(nextPress, true)}
+            onPressOut={() => scalePress(nextPress, false)}
+            testID="onboarding-next"
+          >
+            <Text className="font-inter-semibold text-button text-neutral-900">
+              {t('onboarding.next')}
+            </Text>
+          </Pressable>
+        </Animated.View>
+      ) : null}
+      <Animated.View
+        className={useWideLayout ? 'w-full max-w-[320px]' : undefined}
+        entering={enter(6)}
+        style={pressStyle}
+      >
+        <Pressable
+          accessibilityLabel={t('auth.start')}
+          accessibilityRole="button"
+          className="min-h-14 items-center justify-center rounded-lg bg-primary-700 px-4"
+          onPress={onStart}
+          onPressIn={() => scalePress(press, true)}
+          onPressOut={() => scalePress(press, false)}
+          testID="auth-start"
+        >
+          <Text className="font-inter-semibold text-button text-surface">{t('auth.start')}</Text>
+        </Pressable>
+      </Animated.View>
+      {!useDesktopLayout ? (
+        <Animated.View entering={enter(7)}>
+          {accountLink}
+          <Text className="text-center font-inter text-caption text-neutral-600">
+            {t('legal.notAffiliatedNational')}
+          </Text>
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+
+  const disclaimer = (
+    <Text
+      className={`font-inter text-caption text-neutral-600 ${useDesktopLayout ? 'text-center' : 'text-center'}`}
+      testID="welcome-disclaimer"
+    >
+      {t('legal.notAffiliatedNational')}
+    </Text>
+  );
+
+  if (useDesktopLayout) {
+    return (
+      <ScrollView
+        className="flex-1 bg-background"
+        contentContainerClassName="grow py-6"
+        testID={reduceMotion ? 'onboarding-motion-reduced' : 'onboarding-motion-full'}
+      >
+        <View className="gap-8" testID="app-ready">
+          <Animated.View
+            className="flex-row flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4"
+            entering={enter(0)}
+            testID="welcome-desktop-nav"
+          >
+            <Text className="font-display text-h2 text-neutral-900">{BRAND.name}</Text>
+            <View className="flex-row flex-wrap items-center gap-3">
+              {localeToggle}
+              {voiceToggle}
+              {accountLink}
+              {skipLink}
+            </View>
+          </Animated.View>
+
+          {useWideLayout ? (
+            <View className="flex-row items-start gap-10">
+              <View className="min-w-[280px] max-w-xl flex-1 gap-4">
+                {copyBlock}
+                {stepBlock}
+                {dots}
+                {actions}
+              </View>
+              <View className="min-w-[320px] flex-1 pt-2">
+                <OnboardingArt
+                  large
+                  progress={progress}
+                  reduceMotion={reduceMotion}
+                  step={step}
+                />
+              </View>
+            </View>
+          ) : (
+            <View className="w-full max-w-[640px] gap-4 self-center">
+              {copyBlock}
+              {stepBlock}
+              {dots}
+              {actions}
+            </View>
+          )}
+
+          {disclaimer}
+        </View>
+      </ScrollView>
+    );
+  }
+
   return (
     <ScrollView
       className="flex-1 bg-background"
@@ -118,192 +398,16 @@ export function WelcomeScreen({
         <View className="gap-4">
           <Animated.View className="gap-2" entering={enter(0)}>
             <View className="flex-row items-center justify-between">
-              <View className="relative h-12 w-[216px] flex-row rounded-full border border-neutral-400 bg-surface p-1">
-                <Animated.View
-                  className="absolute top-1 h-10 w-[104px] rounded-full bg-primary-700"
-                  style={localeIndicator}
-                />
-                {locales.map((locale) => {
-                  const selected = current === locale;
-                  return (
-                    <Pressable
-                      accessibilityLabel={t(`locale.${locale}`)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      className="z-10 h-10 w-[104px] items-center justify-center"
-                      key={locale}
-                      onPress={() => {
-                        onPressFeedback?.();
-                        void setAppLocale(locale);
-                      }}
-                      testID={`locale-${locale}`}
-                    >
-                      <Text
-                        className={
-                          selected
-                            ? 'font-inter-semibold text-button text-surface'
-                            : 'font-inter-semibold text-button text-neutral-900'
-                        }
-                      >
-                        {t(`locale.${locale}`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <Pressable
-                accessibilityLabel={t('onboarding.skip')}
-                accessibilityRole="button"
-                className="min-h-12 min-w-[44px] items-center justify-center px-3"
-                onPress={onSkip}
-                testID="onboarding-skip"
-              >
-                <Text className="font-inter-semibold text-button text-primary-700">
-                  {t('onboarding.skip')}
-                </Text>
-              </Pressable>
+              {localeToggle}
+              {skipLink}
             </View>
-            <Animated.View style={voiceStyle}>
-              <Pressable
-                accessibilityLabel={
-                  voiceEnabled ? t('onboarding.voiceOff') : t('onboarding.voiceOn')
-                }
-                accessibilityRole="button"
-                accessibilityState={{ selected: voiceEnabled }}
-                className={`min-h-12 items-center justify-center self-start rounded-full px-4 ${
-                  voiceEnabled ? 'bg-primary-700' : 'border border-neutral-400 bg-surface'
-                }`}
-                onPress={() => {
-                  onPressFeedback?.();
-                  onToggleVoice();
-                }}
-                testID="onboarding-voice"
-              >
-                <Text
-                  className={
-                    voiceEnabled
-                      ? 'font-inter-semibold text-button text-surface'
-                      : 'font-inter-semibold text-button text-neutral-900'
-                  }
-                >
-                  {voiceEnabled ? t('onboarding.voiceOff') : t('onboarding.voiceOn')}
-                </Text>
-              </Pressable>
-            </Animated.View>
+            {voiceToggle}
           </Animated.View>
-
-          <Animated.View entering={enter(1)}>
-            <Text className="font-inter text-caption text-primary-700">
-              {t('onboarding.eyebrow')}
-            </Text>
-            <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
-              {BRAND.name}
-            </Text>
-            <Text className="mt-1 font-display text-h2 text-neutral-900">
-              {t('onboarding.heroTitle')}
-            </Text>
-          </Animated.View>
-          <Animated.View entering={enter(2)}>
-            <Text className="font-inter text-body text-neutral-900">
-              {t('onboarding.valuePromise')}
-            </Text>
-          </Animated.View>
-
-          <View
-            onTouchEnd={(event) => {
-              const delta = event.nativeEvent.pageX - swipeX.current;
-              if (delta < -48) {
-                go(step + 1);
-              } else if (delta > 48) {
-                go(step - 1);
-              }
-            }}
-            onTouchStart={(event) => {
-              swipeX.current = event.nativeEvent.pageX;
-            }}
-          >
-            <OnboardingArt progress={progress} reduceMotion={reduceMotion} step={step} />
-            <Animated.View
-              entering={
-                motion.premium
-                  ? FadeInDown.duration(motion.durationMs).easing(easeOut)
-                  : FadeIn.duration(motion.durationMs)
-              }
-              exiting={motion.premium ? FadeOutUp.duration(180) : FadeOut.duration(120)}
-              key={step}
-              testID={`onboarding-step-${step}`}
-            >
-              <Text className="mt-3 font-display text-h2 text-neutral-900">{t(keys.title)}</Text>
-              <Text className="mt-2 font-inter text-body text-neutral-900">{t(keys.body)}</Text>
-            </Animated.View>
-          </View>
-
-          <Animated.View
-            accessibilityLabel={t('onboarding.stepLabel', {
-              current: step + 1,
-              total: ONBOARDING_STEPS.length,
-            })}
-            accessibilityRole="progressbar"
-            accessibilityValue={{ min: 1, max: ONBOARDING_STEPS.length, now: step + 1 }}
-            className="flex-row items-center gap-2"
-            entering={enter(4)}
-            testID="onboarding-dots"
-          >
-            {ONBOARDING_STEPS.map((id, index) => (
-              <ProgressDot index={index} key={id} progress={progress} />
-            ))}
-          </Animated.View>
+          {copyBlock}
+          {stepBlock}
+          {dots}
         </View>
-
-        <View className="gap-3">
-          {nextOnboardingStep(step) !== 'done' ? (
-            <Animated.View entering={enter(5)} style={nextPressStyle}>
-              <Pressable
-                accessibilityLabel={t('onboarding.next')}
-                accessibilityRole="button"
-                className="min-h-12 items-center justify-center rounded-lg border border-neutral-400 bg-surface px-4"
-                onPress={() => go(step + 1)}
-                onPressIn={() => scalePress(nextPress, true)}
-                onPressOut={() => scalePress(nextPress, false)}
-                testID="onboarding-next"
-              >
-                <Text className="font-inter-semibold text-button text-neutral-900">
-                  {t('onboarding.next')}
-                </Text>
-              </Pressable>
-            </Animated.View>
-          ) : null}
-          <Animated.View entering={enter(6)} style={pressStyle}>
-            <Pressable
-              accessibilityLabel={t('auth.start')}
-              accessibilityRole="button"
-              className="min-h-14 items-center justify-center rounded-lg bg-primary-700 px-4"
-              onPress={onStart}
-              onPressIn={() => scalePress(press, true)}
-              onPressOut={() => scalePress(press, false)}
-              testID="auth-start"
-            >
-              <Text className="font-inter-semibold text-button text-surface">
-                {t('auth.start')}
-              </Text>
-            </Pressable>
-          </Animated.View>
-          <Animated.View entering={enter(7)}>
-            <Pressable
-              accessibilityLabel={t('auth.alreadyHaveAccount')}
-              accessibilityRole="link"
-              className="min-h-12 items-center justify-center"
-              onPress={onStart}
-            >
-              <Text className="font-inter text-body text-primary-700">
-                {t('auth.alreadyHaveAccount')}
-              </Text>
-            </Pressable>
-            <Text className="text-center font-inter text-caption text-neutral-600">
-              {t('legal.notAffiliatedNational')}
-            </Text>
-          </Animated.View>
-        </View>
+        {actions}
       </View>
     </ScrollView>
   );
@@ -321,10 +425,12 @@ function OnboardingArt({
   step,
   progress,
   reduceMotion,
+  large = false,
 }: {
   step: number;
   progress: { value: number };
   reduceMotion: boolean;
+  large?: boolean;
 }) {
   const motion = onboardingMotion(reduceMotion);
   const back = useAnimatedStyle(() => ({
@@ -359,22 +465,78 @@ function OnboardingArt({
   return (
     <View
       accessibilityElementsHidden
-      className="h-32 overflow-hidden rounded-xl bg-primary-50"
       importantForAccessibility="no-hide-descendants"
+      style={[artStyles.frame, large ? artStyles.frameLarge : artStyles.frameCompact]}
       testID="onboarding-art"
     >
-      <Animated.View
-        className="absolute -left-6 top-6 h-24 w-24 rounded-full bg-mint-200"
-        style={back}
-      />
-      <Animated.View
-        className="absolute right-4 top-4 h-16 w-16 rounded-2xl bg-accent-100"
-        style={mid}
-      />
-      <Animated.View
-        className="absolute bottom-5 left-10 h-14 w-20 rounded-2xl bg-primary-700"
-        style={front}
-      />
+      <Animated.View style={[large ? artStyles.mintLarge : artStyles.mint, back]} />
+      <Animated.View style={[large ? artStyles.sandLarge : artStyles.sand, mid]} />
+      <Animated.View style={[large ? artStyles.forestLarge : artStyles.forest, front]} />
     </View>
   );
 }
+
+const artStyles = StyleSheet.create({
+  frame: {
+    width: '100%',
+    overflow: 'hidden',
+    borderRadius: 12,
+    backgroundColor: colors.primary[50],
+  },
+  frameCompact: { height: 128 },
+  frameLarge: { height: 288 },
+  mint: {
+    position: 'absolute',
+    left: -24,
+    top: 24,
+    height: 96,
+    width: 96,
+    borderRadius: 9999,
+    backgroundColor: colors.mint[200],
+  },
+  mintLarge: {
+    position: 'absolute',
+    left: -16,
+    top: 40,
+    height: 192,
+    width: 192,
+    borderRadius: 9999,
+    backgroundColor: colors.mint[200],
+  },
+  sand: {
+    position: 'absolute',
+    right: 16,
+    top: 16,
+    height: 64,
+    width: 64,
+    borderRadius: 16,
+    backgroundColor: colors.accent[100],
+  },
+  sandLarge: {
+    position: 'absolute',
+    right: 32,
+    top: 32,
+    height: 128,
+    width: 128,
+    borderRadius: 16,
+    backgroundColor: colors.accent[100],
+  },
+  forest: {
+    position: 'absolute',
+    bottom: 20,
+    left: 40,
+    height: 56,
+    width: 80,
+    borderRadius: 16,
+    backgroundColor: colors.primary[700],
+  },
+  forestLarge: {
+    position: 'absolute',
+    bottom: 40,
+    left: 64,
+    height: 112,
+    width: 160,
+    borderRadius: 16,
+    backgroundColor: colors.primary[700],
+  },
+});

@@ -3,6 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatCadRange } from '@/features/plan/plan-view';
+import {
+  flowContentClassName,
+  flowContentStyle,
+  resultCardClassName,
+  resultCardStyle,
+  resultGridClassName,
+} from '@/lib/layout/screen-layout';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
 
 import type { FreePreviewView } from './free-preview';
 
@@ -14,17 +22,23 @@ export function FreePreviewScreen({
   onContinue: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const { useDesktopLayout, useWideLayout } = useBreakpoint();
   const locale: AppLocale = i18n.language === 'en' ? 'en' : 'fr';
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="gap-4 px-4 pb-8 pt-6"
+      contentContainerClassName={flowContentClassName(useDesktopLayout)}
+      contentContainerStyle={flowContentStyle(useDesktopLayout)}
       testID="free-preview"
     >
       <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
         {t('preview.title')}
       </Text>
-      <Text className="font-inter text-caption text-neutral-700">{t('review.disclaimer')}</Text>
+      <Text
+        className={`font-inter text-caption text-neutral-700${useDesktopLayout ? ' text-center' : ''}`}
+      >
+        {t('review.disclaimer')}
+      </Text>
       <RangeRow label={t('preview.totalCost')} locale={locale} range={view.totalCost} />
       <RangeRow label={t('preview.annualSavings')} locale={locale} range={view.totalSavings} />
       {view.estimates.length === 0 ? (
@@ -34,25 +48,31 @@ export function FreePreviewScreen({
           {t('preview.measures')}
         </Text>
       )}
-      {view.estimates.map((item) => (
-        <View key={item.measure} className="min-h-[44px] gap-1 rounded-lg bg-surface p-4 shadow-1">
-          <Text className="font-display-semibold text-h2 text-neutral-900">
-            {t(`preview.measure.${item.measure}`, { defaultValue: t('preview.measure.other') })}
-          </Text>
-          <Text className="font-inter text-body text-neutral-700">
-            {formatCadRange(item.cost.low, item.cost.high, locale) ?? t('plan.rangeUnknown')}
-          </Text>
-          {item.annualSavingsCad ? (
-            <Text className="font-inter text-body text-neutral-700">
-              {formatCadRange(item.annualSavingsCad.low, item.annualSavingsCad.high, locale) ??
-                t('plan.rangeUnknown')}
+      <View className={resultGridClassName(useWideLayout)}>
+        {view.estimates.map((item) => (
+          <View
+            key={item.measure}
+            className={resultCardClassName(useWideLayout)}
+            style={resultCardStyle(useWideLayout)}
+          >
+            <Text className="font-display-semibold text-h2 text-neutral-900">
+              {t(`preview.measure.${item.measure}`, { defaultValue: t('preview.measure.other') })}
             </Text>
-          ) : null}
-          <Text className="font-inter text-caption text-neutral-700">
-            {t(`plan.confidence.${item.confidence}`)}
-          </Text>
-        </View>
-      ))}
+            <Text className="font-inter text-body text-neutral-700">
+              {formatCadRange(item.cost.low, item.cost.high, locale) ?? t('plan.rangeUnknown')}
+            </Text>
+            {item.annualSavingsCad ? (
+              <Text className="font-inter text-body text-neutral-700">
+                {formatCadRange(item.annualSavingsCad.low, item.annualSavingsCad.high, locale) ??
+                  t('plan.rangeUnknown')}
+              </Text>
+            ) : null}
+            <Text className="font-inter text-caption text-neutral-700">
+              {t(`plan.confidence.${item.confidence}`)}
+            </Text>
+          </View>
+        ))}
+      </View>
       <Pressable
         accessibilityRole="button"
         className="min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
