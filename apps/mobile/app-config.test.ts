@@ -32,12 +32,22 @@ test('Expo config reads product identifiers from BRAND', () => {
   if (Array.isArray(audio)) {
     const options = audio[1] as {
       microphonePermission?: string;
+      enableBackgroundPlayback?: boolean;
       enableBackgroundRecording?: boolean;
     };
     assert.match(options.microphonePermission ?? '', /microphone/i);
     assert.equal(options.microphonePermission?.includes('a besoin du microphone'), false);
+    assert.equal(options.enableBackgroundPlayback, false);
     assert.equal(options.enableBackgroundRecording, false);
   }
+  assert.deepEqual(config.android?.blockedPermissions, [
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+  ]);
+  assert.equal(
+    config.android?.blockedPermissions?.includes('android.permission.RECORD_AUDIO'),
+    false,
+  );
   assert.equal(config.android?.package, BRAND.androidPackage);
   assert.equal(config.extra?.eas?.projectId, EAS_PROJECT_ID);
   assert.equal(config.android?.adaptiveIcon?.backgroundColor, colors.primary[700]);
