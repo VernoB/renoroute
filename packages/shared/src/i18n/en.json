@@ -71,6 +71,16 @@
   "app": {
     "homeTitle": "Your home"
   },
+  "nav": {
+    "home": "Home",
+    "plan": "Plan",
+    "photos": "Photos",
+    "rebates": "Rebates",
+    "studio": "Studio",
+    "configurator": "Configurator",
+    "account": "Account"
+  },
+
   "admin": {
     "title": "Administration",
     "programsTitle": "Rebate programs",

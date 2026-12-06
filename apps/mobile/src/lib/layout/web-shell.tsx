@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { shellClassName, shellInnerClassName, shellInnerStyle } from './screen-layout';
 import { useBreakpoint } from './use-breakpoint';
 
-/** Centers the Expo Router tree on web medium/wide. Native and compact are unchanged. */
+/** Full-bleed Expo Router tree on web. Native and compact are unchanged. */
 export function WebShell({ children }: { children: ReactNode }) {
   const { useDesktopLayout } = useBreakpoint();
   return (

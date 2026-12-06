@@ -4,8 +4,11 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatCadRange } from '@/features/plan/plan-view';
 import {
-  flowContentClassName,
-  flowContentStyle,
+  mainContentClassName,
+  mainContentStyle,
+  planGridWrapStyle,
+  planSummaryStyle,
+  planWideRowClassName,
   resultCardClassName,
   resultCardStyle,
   resultGridClassName,
@@ -24,23 +27,28 @@ export function FreePreviewScreen({
   const { t, i18n } = useTranslation();
   const { useDesktopLayout, useWideLayout } = useBreakpoint();
   const locale: AppLocale = i18n.language === 'en' ? 'en' : 'fr';
-  return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName={flowContentClassName(useDesktopLayout)}
-      contentContainerStyle={flowContentStyle(useDesktopLayout)}
-      testID="free-preview"
-    >
+
+  const summary = (
+    <View style={planSummaryStyle(useWideLayout)} className="gap-3">
       <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
         {t('preview.title')}
       </Text>
-      <Text
-        className={`font-inter text-caption text-neutral-700${useDesktopLayout ? ' text-center' : ''}`}
-      >
-        {t('review.disclaimer')}
-      </Text>
+      <Text className="font-inter text-caption text-neutral-700">{t('review.disclaimer')}</Text>
       <RangeRow label={t('preview.totalCost')} locale={locale} range={view.totalCost} />
       <RangeRow label={t('preview.annualSavings')} locale={locale} range={view.totalSavings} />
+      <Pressable
+        accessibilityRole="button"
+        className="rr-btn-primary min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
+        onPress={onContinue}
+        testID="free-preview-continue"
+      >
+        <Text className="font-inter-semibold text-body text-white">{t('preview.continue')}</Text>
+      </Pressable>
+    </View>
+  );
+
+  const grid = (
+    <View style={planGridWrapStyle(useWideLayout)} className="gap-3">
       {view.estimates.length === 0 ? (
         <Text className="font-inter text-body text-neutral-700">{t('preview.empty')}</Text>
       ) : (
@@ -73,14 +81,20 @@ export function FreePreviewScreen({
           </View>
         ))}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        className="min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
-        onPress={onContinue}
-        testID="free-preview-continue"
-      >
-        <Text className="font-inter-semibold text-body text-white">{t('preview.continue')}</Text>
-      </Pressable>
+    </View>
+  );
+
+  return (
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName={mainContentClassName(useDesktopLayout)}
+      contentContainerStyle={mainContentStyle(useDesktopLayout)}
+      testID="free-preview"
+    >
+      <View className={planWideRowClassName(useWideLayout)}>
+        {summary}
+        {grid}
+      </View>
     </ScrollView>
   );
 }

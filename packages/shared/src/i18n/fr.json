@@ -71,6 +71,16 @@
   "app": {
     "homeTitle": "Votre maison"
   },
+  "nav": {
+    "home": "Accueil",
+    "plan": "Plan",
+    "photos": "Photos",
+    "rebates": "Subventions",
+    "studio": "Studio",
+    "configurator": "Configurateur",
+    "account": "Compte"
+  },
+
   "admin": {
     "title": "Administration",
     "programsTitle": "Programmes de subvention",
