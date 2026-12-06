@@ -7,10 +7,13 @@ import {
 } from '@/features/onboarding/onboarding';
 import { analytics } from '@/lib/analytics';
 import { requestEmailCode } from '@/lib/auth/email-otp';
-import i18n from '@/lib/i18n';
+import { parseReviewEmails, signInWithReviewPassword } from '@/lib/auth/review-signin';
 import type { SocialProvider, SocialSignInResult } from '@/lib/auth/social-sign-in';
+import i18n from '@/lib/i18n';
 
 import { SignInScreen } from './_sign-in-form';
+
+const reviewEmails = parseReviewEmails(process.env.EXPO_PUBLIC_REVIEW_EMAILS);
 
 async function requestSocialSignIn(provider: SocialProvider): Promise<SocialSignInResult> {
   const social = await import('@/lib/auth/social-supabase');
@@ -32,6 +35,10 @@ export default function SignInRoute() {
       }}
       platform={Platform.OS}
       requestCode={(email) => requestEmailCode(email, i18n.language)}
+      reviewEmails={reviewEmails}
+      signInWithPassword={(email, password) =>
+        signInWithReviewPassword(email, password, reviewEmails)
+      }
       signInWithSocial={requestSocialSignIn}
     />
   );

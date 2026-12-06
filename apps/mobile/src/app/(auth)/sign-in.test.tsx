@@ -202,4 +202,67 @@ describe('SignInScreen', () => {
     expect(await screen.findByText('Sign-in did not complete. Try again.')).toBeTruthy();
     expect(screen.queryByText('Provider google is not enabled')).toBeNull();
   });
+
+  it('keeps the password field hidden for a normal email', async () => {
+    await i18n.changeLanguage('en');
+    await renderSignIn('android');
+    await act(async () => {
+      fireEvent.changeText(screen.getByTestId('auth-email'), 'homeowner@example.com');
+    });
+    expect(screen.getByTestId('auth-email').props.value).toBe('homeowner@example.com');
+    expect(screen.queryByTestId('auth-password')).toBeNull();
+    expect(screen.getByText('Email me a code')).toBeTruthy();
+  });
+
+  it('shows a password field and signs in for an allowlisted review email', async () => {
+    await i18n.changeLanguage('en');
+    const requestCode = jest.fn(async () => undefined);
+    const signInWithPassword = jest.fn(async () => undefined);
+    const onCodeSent = jest.fn();
+    await render(
+      <SignInScreen
+        onCodeSent={onCodeSent}
+        platform="android"
+        requestCode={requestCode}
+        reviewEmails={['play-review@renoroute.app']}
+        signInWithPassword={signInWithPassword}
+        signInWithSocial={idleSocial}
+      />,
+    );
+    await act(async () => {
+      fireEvent.changeText(screen.getByTestId('auth-email'), 'play-review@renoroute.app');
+    });
+    expect(screen.getByTestId('auth-password')).toBeTruthy();
+    expect(screen.getByText('Sign in')).toBeTruthy();
+    expect(screen.getByLabelText('Sign in').props.accessibilityState.disabled).toBe(true);
+    await act(async () => {
+      fireEvent.changeText(screen.getByTestId('auth-password'), 'store-review-secret');
+    });
+    await press('Sign in');
+    expect(signInWithPassword).toHaveBeenCalledWith(
+      'play-review@renoroute.app',
+      'store-review-secret',
+    );
+    expect(requestCode).not.toHaveBeenCalled();
+    expect(onCodeSent).not.toHaveBeenCalled();
+  });
+
+  it('shows the French password labels for a review email', async () => {
+    await i18n.changeLanguage('fr');
+    await render(
+      <SignInScreen
+        onCodeSent={() => undefined}
+        platform="android"
+        requestCode={async () => undefined}
+        reviewEmails={['play-review@renoroute.app']}
+        signInWithPassword={async () => undefined}
+        signInWithSocial={idleSocial}
+      />,
+    );
+    await act(async () => {
+      fireEvent.changeText(screen.getByTestId('auth-email'), 'Play-Review@RenoRoute.app');
+    });
+    expect(screen.getByLabelText('Mot de passe')).toBeTruthy();
+    expect(screen.getByText('Se connecter')).toBeTruthy();
+  });
 });
