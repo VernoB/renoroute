@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./config/brand": "./src/config/brand.ts",
+    "./layout/breakpoints": "./src/layout/breakpoints.ts",
     "./i18n": "./src/i18n/index.ts",
     "./i18n/fr.json": "./src/i18n/fr.json",
     "./i18n/en.json": "./src/i18n/en.json",

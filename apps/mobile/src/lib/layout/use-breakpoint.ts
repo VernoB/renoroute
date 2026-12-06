@@ -1,4 +1,4 @@
-import { breakpointForWidth, type BreakpointName } from '@renoroute/shared';
+import { breakpointForWidth, type BreakpointName } from '@renoroute/shared/layout/breakpoints';
 import { Platform, useWindowDimensions } from 'react-native';
 
 export type BreakpointState = {

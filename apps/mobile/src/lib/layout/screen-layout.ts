@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-import { WEB_FLOW_MAX_WIDTH, WEB_SHELL_MAX_WIDTH } from '@renoroute/shared';
+import { WEB_FLOW_MAX_WIDTH, WEB_SHELL_MAX_WIDTH } from '@renoroute/shared/layout/breakpoints';
 
 const FLOW_PAD = 'gap-4 px-4 pb-8 pt-6';
 
