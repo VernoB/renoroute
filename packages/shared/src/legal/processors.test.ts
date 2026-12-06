@@ -31,18 +31,24 @@ test('the draft lists processors, countries, retention, and a contact', () => {
   assert.equal(legalContactEmail(), BRAND.supportEmail);
 });
 
-test('privacy and terms pages exist in the landing and stay marked as drafts', () => {
+test('privacy is published bilingual; terms remain draft; catalog keeps processor keys', () => {
   const privacy = landing('privacy.html');
   const terms = landing('terms.html');
   const catalog = landing('i18n.js');
-  assert.match(privacy, /data-i18n="pp.draft"/);
-  assert.match(terms, /data-i18n="tos.draft"/);
+  assert.match(privacy, /id="en"/);
+  assert.match(privacy, /id="fr"/);
+  assert.match(privacy, /Privacy Policy/);
+  assert.match(privacy, /Politique de confidentialité/);
+  assert.doesNotMatch(privacy, /data-i18n="pp\.draft"/);
+  assert.match(terms, /data-i18n="tos\.draft"/);
   assert.match(catalog, /pp\.processors/);
   assert.match(catalog, /tos\.h1/);
   for (const row of PROCESSORS) {
-    assert.match(catalog, new RegExp(row.name));
+    assert.match(privacy, new RegExp(row.name));
   }
-  assert.match(catalog, /24 mois|24 months/);
+  assert.match(privacy, /24 months/);
+  assert.match(privacy, /24 mois/);
+  assert.match(privacy, /support@renoroute\.app/);
   assert.match(catalog, /{{contactEmail}}/);
 });
 
@@ -58,14 +64,24 @@ test('legalPageUrl points at the landing files', () => {
 test('the Play deletion page is bilingual and lists deleted versus kept data', () => {
   const page = landing('delete-account.html');
   const catalog = landing('i18n.js');
-  assert.match(page, /data-i18n="da.h1"/);
-  assert.match(page, /id="deleteForm"/);
+  assert.match(page, /id="en"/);
+  assert.match(page, /id="fr"/);
+  assert.match(page, /Delete your RenoRoute account/);
+  assert.match(page, /Supprimer votre compte RenoRoute/);
+  assert.match(page, /What is deleted/);
+  assert.match(page, /What is kept/);
+  assert.match(page, /Ce qui est effacé/);
+  assert.match(page, /Ce qui est conservé/);
+  assert.match(page, /SUPPRIMER/);
+  assert.match(page, /DELETE/);
+  assert.match(page, /30 days/);
+  assert.match(page, /30 jours/);
+  assert.match(page, /support@renoroute\.app/);
+  assert.doesNotMatch(page, /id="deleteForm"/);
   assert.match(catalog, /da\.gone/);
   assert.match(catalog, /da\.kept/);
-  assert.match(catalog, /SUPPRIMER/);
-  assert.match(catalog, /DELETE/);
-  assert.match(catalog, /30 jours|30 days/);
   assert.match(catalog, /footer\.delete/);
+  // Legacy mailto form handler remains for older template builds.
   assert.match(landing('app.js'), /deleteForm/);
   assert.match(landing('app.js'), /@example\\.com/);
 });
