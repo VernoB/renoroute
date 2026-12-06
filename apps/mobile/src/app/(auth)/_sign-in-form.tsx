@@ -5,10 +5,8 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { AuthBackdrop } from '@/lib/auth/auth-backdrop';
 import { authFailure, isEmailAddress, type AuthFailure } from '@/lib/auth/email-otp-input';
+import { isReviewEmail } from '@/lib/auth/review-signin-input';
 import { SocialProviderIcon } from '@/lib/auth/social-provider-icon';
-import { TrustMark } from '@/lib/auth/trust-mark';
-import { flowContentClassName, flowContentStyle } from '@/lib/layout/screen-layout';
-import { useBreakpoint } from '@/lib/layout/use-breakpoint';
 import {
   socialFailureMessageKey,
   socialProviderLabelKey,
@@ -17,6 +15,9 @@ import {
   type SocialProvider,
   type SocialSignInResult,
 } from '@/lib/auth/social-sign-in';
+import { TrustMark } from '@/lib/auth/trust-mark';
+import { flowContentClassName, flowContentStyle } from '@/lib/layout/screen-layout';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
 
 export function SignInScreen({
   requestCode,
@@ -24,31 +25,52 @@ export function SignInScreen({
   platform,
   signInWithSocial,
   onAuthProviderSelected,
+  reviewEmails = [],
+  signInWithPassword,
 }: {
   requestCode: (email: string) => Promise<void>;
   onCodeSent: (email: string) => void;
   platform: string;
   signInWithSocial: (provider: SocialProvider) => Promise<SocialSignInResult>;
   onAuthProviderSelected?: (provider: SocialProvider | 'email') => void;
+  /** Allowlisted store-review emails; empty keeps OTP-only UI for everyone. */
+  reviewEmails?: readonly string[];
+  signInWithPassword?: (email: string, password: string) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const { useDesktopLayout } = useBreakpoint();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<AuthFailure | null>(null);
   const [socialProvider, setSocialProvider] = useState<SocialProvider | null>(null);
   const [socialFailure, setSocialFailure] = useState<SocialFailure | null>(null);
-  const canSend = isEmailAddress(email) && !pending;
+  const reviewMode = isReviewEmail(email, reviewEmails);
+  const canSubmit = isEmailAddress(email) && !pending && (!reviewMode || password.length > 0);
   const socialMessage = socialFailure ? socialFailureMessageKey(socialFailure) : null;
 
+  function updateEmail(next: string) {
+    setEmail(next);
+    if (!isReviewEmail(next, reviewEmails)) {
+      setPassword('');
+    }
+  }
+
   async function send() {
-    if (!canSend) {
+    if (!canSubmit) {
       return;
     }
     setPending(true);
     setFailure(null);
     onAuthProviderSelected?.('email');
     try {
+      if (reviewMode) {
+        if (!signInWithPassword) {
+          throw new Error('rejected');
+        }
+        await signInWithPassword(email.trim(), password);
+        return;
+      }
       await requestCode(email.trim());
       onCodeSent(email.trim());
     } catch (error) {
@@ -113,28 +135,67 @@ export function SignInScreen({
         autoComplete="email"
         className="min-h-12 rounded-lg border border-neutral-400 bg-surface px-3 font-inter text-body text-neutral-900"
         keyboardType="email-address"
-        onChangeText={setEmail}
+        onChangeText={updateEmail}
         placeholder={t('auth.emailLabel')}
         testID="auth-email"
         value={email}
       />
+      {reviewMode ? (
+        <>
+          <Text className="font-inter-semibold text-body text-neutral-900">
+            {t('auth.passwordLabel')}
+          </Text>
+          <TextInput
+            accessibilityLabel={t('auth.passwordLabel')}
+            autoCapitalize="none"
+            autoComplete="password"
+            className="min-h-12 rounded-lg border border-neutral-400 bg-surface px-3 font-inter text-body text-neutral-900"
+            onChangeText={setPassword}
+            placeholder={t('auth.passwordLabel')}
+            secureTextEntry
+            testID="auth-password"
+            value={password}
+          />
+        </>
+      ) : null}
       {failure ? (
         <Text className="font-inter text-body text-danger-700">
-          {t(failure === 'offline' ? 'auth.offline' : 'auth.sendError')}
+          {t(
+            failure === 'offline'
+              ? 'auth.offline'
+              : reviewMode
+                ? 'auth.signInError'
+                : 'auth.sendError',
+          )}
         </Text>
       ) : null}
       <Pressable
-        accessibilityLabel={pending ? t('auth.sending') : t('auth.sendCode')}
+        accessibilityLabel={
+          pending
+            ? reviewMode
+              ? t('auth.signingIn')
+              : t('auth.sending')
+            : reviewMode
+              ? t('auth.signIn')
+              : t('auth.sendCode')
+        }
         accessibilityRole="button"
-        accessibilityState={{ disabled: !canSend, busy: pending }}
+        accessibilityState={{ disabled: !canSubmit, busy: pending }}
         className="min-h-14 items-center justify-center rounded-lg bg-primary-700 px-4"
-        disabled={!canSend}
+        disabled={!canSubmit}
         onPress={() => {
           void tap(send);
         }}
+        testID="auth-primary"
       >
         <Text className="font-inter-semibold text-button text-surface">
-          {pending ? t('auth.sending') : t('auth.sendCode')}
+          {pending
+            ? reviewMode
+              ? t('auth.signingIn')
+              : t('auth.sending')
+            : reviewMode
+              ? t('auth.signIn')
+              : t('auth.sendCode')}
         </Text>
       </Pressable>
       {socialMessage ? (

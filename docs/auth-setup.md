@@ -112,6 +112,7 @@ Remplacer `https://preview.example.com` quand un hôte preview existe (**TODO(ve
 - [ ] Secrets SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, et `SMTP_SENDER` ou repli `EMAIL_FROM` / `RESEND_FROM`) dans les secrets Supabase. Sans eux le hook répond `smtp_unconfigured`. SPF/DKIM restent à faire (M1-04).
 - [ ] EAS et GitHub `github-pages` : `EXPO_PUBLIC_SUPABASE_URL` = `https://ujqqgsxpnwrqyqsosdnt.supabase.co`
 - [ ] EAS et GitHub `github-pages` : `EXPO_PUBLIC_SUPABASE_ANON_KEY` = clé anon / publishable du même projet
+- [ ] (Revue des stores, optionnel) Créer dans Supabase Auth un utilisateur courriel + mot de passe pour la revue, puis poser `EXPO_PUBLIC_REVIEW_EMAILS` (liste séparée par des virgules, ex. `play-review@renoroute.app`) dans EAS. Jamais de mot de passe dans git ni dans `EXPO_PUBLIC_*`. Vide = OTP pour tout le monde. L'app n'affiche le champ mot de passe que si le courriel saisi est dans cette liste.
 
 **TODO(verify)** : TikTok peut refuser `http://` hors revue. Si c'est le cas, le web local reste sur l'OTP et les redirects https seulement.
 
