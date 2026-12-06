@@ -135,6 +135,7 @@ Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.versio
 - [ ] **M8-01** Connexion marquée (logo, confiance, OTP 6 cases, consentements en cartes, reduce motion). — `MOB`/`UX` · M (local, pas de PR ; RNTL FR/EN ; captures émulateur et haptics réels **BLOCKED: no device this session**)
 - [ ] **M8-02** Couverture NB + NS + fédéral. Province ISO, programmes NS ouverts publiés dans `0012` (déjà appliqué en production). Production au schéma `0014`. Prochaine migration libre après les fichiers locaux : `0018` (`0015`, `0016` et `0017` existent en local et ne sont pas appliquées). Liste d'attente courriel+province hors couverture pleine. — `BE`/`MOB` · L (local ; `docs/coverage-expansion.md` ; Brown a approuvé la recherche du 2026-11-22)
 - [ ] **M8-03** Photos sur le plan + saisie web (fichier, caméra, dépôt) + `docs/parity-matrix.md`. — `MOB` · M (Playwright navigateur **BLOCKED: dépendance non ajoutée** ; Maestro photos non relancé)
+- [x] **M8-04** Shell web desktop (sidebar persistante medium/wide, multi-colonnes dashboard/plan, art welcome/auth, fallbacks web). — `MOB`/`UX` · M (branche `feat/web-desktop-shell` ; native/compact inchangés)
 
 ## Après MVP (aperçu, non détaillé)
 - **V2** : portail entrepreneur (`apps/web`), onboarding/vérification entrepreneurs, `match_contractors`, `create-lead` avec consentement, abonnement Stripe entrepreneur, tableau de bord leads, mode sombre, Universal/App Links.

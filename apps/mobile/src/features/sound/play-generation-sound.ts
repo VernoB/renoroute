@@ -119,6 +119,10 @@ async function loadNotifications(): Promise<NotificationsModule | null> {
 }
 
 async function notifyReady(options: PlayGenerationSoundOptions): Promise<'notified' | 'skipped'> {
+  // Local notifications are native-only; skip quietly on web.
+  if (Platform.OS === 'web') {
+    return 'skipped';
+  }
   if (options.notificationPermission !== 'granted') {
     return 'skipped';
   }

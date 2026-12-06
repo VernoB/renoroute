@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { BRAND } from '@renoroute/shared/config/brand';
 import type { AppLocale } from '@renoroute/shared/i18n';
+import {
+  WEB_WELCOME_CTA_MAX_WIDTH,
+  WEB_WELCOME_CTA_MIN_WIDTH,
+} from '@renoroute/shared/layout/breakpoints';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -79,6 +83,30 @@ export function WelcomeScreen({
     voicePulse.value =
       voiceEnabled && motion.premium ? withSpring(1.06) : withTiming(1, { duration: 160 });
   }, [motion.premium, voiceEnabled, voicePulse]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') {
+      return;
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        go(step + 1);
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        go(step - 1);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        go(0);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        go(ONBOARDING_STEPS.length - 1);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- go closes over step intentionally
+  }, [step]);
 
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: press.value }],
@@ -271,23 +299,39 @@ export function WelcomeScreen({
       testID="onboarding-dots"
     >
       {ONBOARDING_STEPS.map((id, index) => (
-        <ProgressDot index={index} key={id} progress={progress} />
+        <ProgressDot
+          index={index}
+          key={id}
+          onSelect={() => go(index)}
+          progress={progress}
+          selected={index === step}
+        />
       ))}
     </Animated.View>
   );
 
+  const ctaWideStyle = useWideLayout
+    ? {
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: WEB_WELCOME_CTA_MIN_WIDTH,
+        minWidth: WEB_WELCOME_CTA_MIN_WIDTH,
+        maxWidth: WEB_WELCOME_CTA_MAX_WIDTH,
+      }
+    : undefined;
+
   const actions = (
-    <View className={useWideLayout ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
+    <View className={useWideLayout ? 'w-full flex-row flex-wrap gap-3' : 'gap-3'}>
       {nextOnboardingStep(step) !== 'done' ? (
         <Animated.View
-          className={useWideLayout ? 'w-full max-w-[320px]' : undefined}
+          className={useWideLayout ? 'w-full' : undefined}
           entering={enter(5)}
-          style={nextPressStyle}
+          style={[nextPressStyle, ctaWideStyle]}
         >
           <Pressable
             accessibilityLabel={t('onboarding.next')}
             accessibilityRole="button"
-            className="min-h-12 items-center justify-center rounded-lg border border-neutral-400 bg-surface px-4"
+            className="rr-btn-secondary min-h-12 w-full items-center justify-center rounded-lg border border-neutral-400 bg-surface px-4"
             onPress={() => go(step + 1)}
             onPressIn={() => scalePress(nextPress, true)}
             onPressOut={() => scalePress(nextPress, false)}
@@ -300,14 +344,14 @@ export function WelcomeScreen({
         </Animated.View>
       ) : null}
       <Animated.View
-        className={useWideLayout ? 'w-full max-w-[320px]' : undefined}
+        className={useWideLayout ? 'w-full' : undefined}
         entering={enter(6)}
-        style={pressStyle}
+        style={[pressStyle, ctaWideStyle]}
       >
         <Pressable
           accessibilityLabel={t('auth.start')}
           accessibilityRole="button"
-          className="min-h-14 items-center justify-center rounded-lg bg-primary-700 px-4"
+          className="rr-btn-primary min-h-14 w-full items-center justify-center rounded-lg bg-primary-700 px-4"
           onPress={onStart}
           onPressIn={() => scalePress(press, true)}
           onPressOut={() => scalePress(press, false)}
@@ -410,12 +454,33 @@ export function WelcomeScreen({
   );
 }
 
-function ProgressDot({ index, progress }: { index: number; progress: { value: number } }) {
+function ProgressDot({
+  index,
+  progress,
+  selected,
+  onSelect,
+}: {
+  index: number;
+  progress: { value: number };
+  selected: boolean;
+  onSelect: () => void;
+}) {
   const style = useAnimatedStyle(() => ({
     width: interpolate(progress.value, [index - 1, index, index + 1], [8, 32, 8], 'clamp'),
     opacity: interpolate(progress.value, [index - 1, index, index + 1], [0.35, 1, 0.35], 'clamp'),
   }));
-  return <Animated.View className="h-2 rounded-full bg-primary-700" style={style} />;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      className="min-h-11 min-w-11 items-center justify-center"
+      hitSlop={4}
+      onPress={onSelect}
+      testID={`onboarding-dot-${index}`}
+    >
+      <Animated.View className="h-2 rounded-full bg-primary-700" style={style} />
+    </Pressable>
+  );
 }
 
 function OnboardingArt({
@@ -430,34 +495,48 @@ function OnboardingArt({
   large?: boolean;
 }) {
   const motion = onboardingMotion(reduceMotion);
+  const useNativeParallax = Platform.OS !== 'web' && motion.premium;
   const back = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: interpolate(progress.value, [0, 3], [motion.parallax, -motion.parallax]) },
-    ],
+    transform: useNativeParallax
+      ? [{ translateX: interpolate(progress.value, [0, 3], [motion.parallax, -motion.parallax]) }]
+      : [],
   }));
   const mid = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX: interpolate(
-          progress.value,
-          [0, 3],
-          [motion.parallax * 0.55, -motion.parallax * 0.55],
-        ),
-      },
-    ],
+    transform: useNativeParallax
+      ? [
+          {
+            translateX: interpolate(
+              progress.value,
+              [0, 3],
+              [motion.parallax * 0.55, -motion.parallax * 0.55],
+            ),
+          },
+        ]
+      : [],
   }));
   const front = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX: interpolate(
-          progress.value,
-          [0, 3],
-          [motion.parallax * 0.2, -motion.parallax * 0.2],
-        ),
-      },
-      { scale: interpolate(progress.value, [step - 1, step, step + 1], [0.92, 1, 0.92], 'clamp') },
-    ],
+    transform: useNativeParallax
+      ? [
+          {
+            translateX: interpolate(
+              progress.value,
+              [0, 3],
+              [motion.parallax * 0.2, -motion.parallax * 0.2],
+            ),
+          },
+          {
+            scale: interpolate(progress.value, [step - 1, step, step + 1], [0.92, 1, 0.92], 'clamp'),
+          },
+        ]
+      : [],
   }));
+
+  const mintPos = large ? artStyles.mintPosLarge : artStyles.mintPos;
+  const sandPos = large ? artStyles.sandPosLarge : artStyles.sandPos;
+  const forestPos = large ? artStyles.forestPosLarge : artStyles.forestPos;
+  const mintFill = large ? artStyles.mintFillLarge : artStyles.mintFill;
+  const sandFill = large ? artStyles.sandFillLarge : artStyles.sandFill;
+  const forestFill = large ? artStyles.forestFillLarge : artStyles.forestFill;
 
   return (
     <View
@@ -466,9 +545,25 @@ function OnboardingArt({
       style={[artStyles.frame, large ? artStyles.frameLarge : artStyles.frameCompact]}
       testID="onboarding-art"
     >
-      <Animated.View style={[large ? artStyles.mintLarge : artStyles.mint, back]} />
-      <Animated.View style={[large ? artStyles.sandLarge : artStyles.sand, mid]} />
-      <Animated.View style={[large ? artStyles.forestLarge : artStyles.forest, front]} />
+      {useNativeParallax ? (
+        <>
+          <Animated.View style={[mintPos, back]}>
+            <View style={mintFill} />
+          </Animated.View>
+          <Animated.View style={[sandPos, mid]}>
+            <View style={sandFill} />
+          </Animated.View>
+          <Animated.View style={[forestPos, front]}>
+            <View style={forestFill} />
+          </Animated.View>
+        </>
+      ) : (
+        <>
+          <View style={[mintPos, mintFill]} />
+          <View style={[sandPos, sandFill]} />
+          <View style={[forestPos, forestFill]} />
+        </>
+      )}
     </View>
   );
 }
@@ -482,55 +577,43 @@ const artStyles = StyleSheet.create({
   },
   frameCompact: { height: 128 },
   frameLarge: { height: 288 },
-  mint: {
-    position: 'absolute',
-    left: -24,
-    top: 24,
+  mintPos: { position: 'absolute', left: -24, top: 24 },
+  mintPosLarge: { position: 'absolute', left: -16, top: 40 },
+  mintFill: {
     height: 96,
     width: 96,
     borderRadius: 9999,
     backgroundColor: colors.mint[200],
   },
-  mintLarge: {
-    position: 'absolute',
-    left: -16,
-    top: 40,
+  mintFillLarge: {
     height: 192,
     width: 192,
     borderRadius: 9999,
     backgroundColor: colors.mint[200],
   },
-  sand: {
-    position: 'absolute',
-    right: 16,
-    top: 16,
+  sandPos: { position: 'absolute', right: 16, top: 16 },
+  sandPosLarge: { position: 'absolute', right: 32, top: 32 },
+  sandFill: {
     height: 64,
     width: 64,
     borderRadius: 16,
     backgroundColor: colors.accent[100],
   },
-  sandLarge: {
-    position: 'absolute',
-    right: 32,
-    top: 32,
+  sandFillLarge: {
     height: 128,
     width: 128,
     borderRadius: 16,
     backgroundColor: colors.accent[100],
   },
-  forest: {
-    position: 'absolute',
-    bottom: 20,
-    left: 40,
+  forestPos: { position: 'absolute', bottom: 20, left: 40 },
+  forestPosLarge: { position: 'absolute', bottom: 40, left: 64 },
+  forestFill: {
     height: 56,
     width: 80,
     borderRadius: 16,
     backgroundColor: colors.primary[700],
   },
-  forestLarge: {
-    position: 'absolute',
-    bottom: 40,
-    left: 64,
+  forestFillLarge: {
     height: 112,
     width: 160,
     borderRadius: 16,

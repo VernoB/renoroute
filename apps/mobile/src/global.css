@@ -1,3 +1,47 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Web-only mouse/keyboard chrome. Native touch targets are unchanged. */
+@media (hover: hover) and (pointer: fine) {
+  .rr-nav-item,
+  .rr-btn-primary,
+  .rr-btn-secondary,
+  .rr-card,
+  [role='button'],
+  [role='link'] {
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      opacity 150ms ease;
+  }
+
+  .rr-nav-item:hover {
+    background-color: #e8f3ee; /* primary-50 */
+  }
+
+  .rr-btn-primary:hover {
+    filter: brightness(0.95);
+  }
+
+  .rr-btn-secondary:hover {
+    border-color: #1f6f50; /* primary-700 */
+    background-color: #e8f3ee;
+  }
+
+  .rr-card:hover {
+    box-shadow: 0 4px 14px rgba(26, 31, 36, 0.08);
+  }
+}
+
+.rr-nav-item:focus-visible,
+.rr-btn-primary:focus-visible,
+.rr-btn-secondary:focus-visible,
+.rr-card:focus-visible,
+[role='button']:focus-visible,
+[role='link']:focus-visible {
+  outline: 3px solid #1d4ed8; /* info-700 */
+  outline-offset: 3px;
+}

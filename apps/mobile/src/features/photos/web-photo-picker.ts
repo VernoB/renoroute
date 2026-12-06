@@ -4,12 +4,17 @@ export const WEB_PHOTO_INPUT = {
   capture: 'environment',
 } as const;
 
+export const WEB_LIBRARY_INPUT = {
+  type: 'file',
+  accept: 'image/*',
+} as const;
+
 type BrowserFile = { size: number; type: string };
 
 type BrowserInput = {
   type: string;
   accept: string;
-  capture: string;
+  capture?: string;
   files?: { [index: number]: BrowserFile | undefined; length: number } | null;
   click: () => void;
   onchange: (() => void) | null;
@@ -34,20 +39,40 @@ function browserDocument(): BrowserDocument | null {
   return candidate;
 }
 
-export function pickWebPhotoFile(): Promise<BrowserFile | null> {
+function openFilePicker(options: {
+  accept: string;
+  capture?: string;
+}): Promise<BrowserFile | null> {
   const doc = browserDocument();
   if (!doc) {
     return Promise.resolve(null);
   }
   return new Promise((resolve) => {
     const input = doc.createElement('input');
-    input.type = WEB_PHOTO_INPUT.type;
-    input.accept = WEB_PHOTO_INPUT.accept;
-    input.capture = WEB_PHOTO_INPUT.capture;
+    input.type = 'file';
+    input.accept = options.accept;
+    if (options.capture) {
+      input.capture = options.capture;
+    }
     input.onchange = () => {
       resolve(input.files?.[0] ?? null);
     };
     input.click();
+  });
+}
+
+/** Camera-oriented capture on mobile browsers; desktop falls back to file dialog. */
+export function pickWebPhotoFile(): Promise<BrowserFile | null> {
+  return openFilePicker({
+    accept: WEB_PHOTO_INPUT.accept,
+    capture: WEB_PHOTO_INPUT.capture,
+  });
+}
+
+/** Library / gallery picker without forcing the camera capture attribute. */
+export function pickWebLibraryFile(): Promise<BrowserFile | null> {
+  return openFilePicker({
+    accept: WEB_LIBRARY_INPUT.accept,
   });
 }
 

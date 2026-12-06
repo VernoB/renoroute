@@ -3,8 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
-  flowContentClassName,
-  flowContentStyle,
+  mainContentClassName,
+  mainContentStyle,
+  planGridWrapStyle,
+  planSummaryStyle,
+  planWideRowClassName,
   resultCardClassName,
   resultCardStyle,
   resultGridClassName,
@@ -29,24 +32,21 @@ export function PlanScreen({
   const { t, i18n } = useTranslation();
   const { useDesktopLayout, useWideLayout } = useBreakpoint();
   const locale: AppLocale = i18n.language === 'en' ? 'en' : 'fr';
-  return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName={flowContentClassName(useDesktopLayout)}
-      contentContainerStyle={flowContentStyle(useDesktopLayout)}
-    >
+
+  const summary = (
+    <View style={planSummaryStyle(useWideLayout)}>
       <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
         {t('plan.title')}
       </Text>
       <Text
-        className={`font-inter text-caption text-neutral-700${useDesktopLayout ? ' text-center' : ''}`}
+        className={`font-inter text-caption text-neutral-700${useDesktopLayout ? ' text-left' : ''}`}
       >
         {t(affiliationCopyKey(province))}
       </Text>
       {onAddPhotos ? (
         <Pressable
           accessibilityRole="button"
-          className="min-h-14 items-center justify-center rounded-lg border border-primary-700 px-4"
+          className="rr-btn-secondary min-h-14 items-center justify-center rounded-lg border border-primary-700 px-4"
           onPress={onAddPhotos}
           testID="plan-add-photos"
         >
@@ -73,6 +73,21 @@ export function PlanScreen({
         low={plan.rebateLowCad}
         high={plan.rebateHighCad}
       />
+      {plan.unlocked ? null : (
+        <Pressable
+          accessibilityRole="button"
+          className="rr-btn-primary min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
+          onPress={onUnlock}
+          testID="plan-unlock"
+        >
+          <Text className="font-inter-semibold text-body text-white">{t('plan.unlock')}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+
+  const grid = (
+    <View style={planGridWrapStyle(useWideLayout)}>
       <View className={resultGridClassName(useWideLayout)}>
         {plan.items.map((item) => {
           const locked = isPreviewLocked(item.priority, plan.unlocked);
@@ -109,16 +124,20 @@ export function PlanScreen({
           );
         })}
       </View>
-      {plan.unlocked ? null : (
-        <Pressable
-          accessibilityRole="button"
-          className="min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
-          onPress={onUnlock}
-          testID="plan-unlock"
-        >
-          <Text className="font-inter-semibold text-body text-white">{t('plan.unlock')}</Text>
-        </Pressable>
-      )}
+    </View>
+  );
+
+  return (
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName={mainContentClassName(useDesktopLayout)}
+      contentContainerStyle={mainContentStyle(useDesktopLayout)}
+      testID="plan-screen"
+    >
+      <View className={planWideRowClassName(useWideLayout)}>
+        {summary}
+        {grid}
+      </View>
     </ScrollView>
   );
 }

@@ -40,6 +40,11 @@ async function loadPurchases(): Promise<PurchasesModule | null> {
   if (purchasesModule !== undefined) {
     return purchasesModule;
   }
+  // IAP is native-only; web uses Stripe Checkout (see beginPayment).
+  if (Platform.OS === 'web') {
+    purchasesModule = null;
+    return null;
+  }
   try {
     purchasesModule = await import('react-native-purchases');
     return purchasesModule;
@@ -52,6 +57,10 @@ async function loadPurchases(): Promise<PurchasesModule | null> {
 async function loadUi(): Promise<PurchasesUiModule | null> {
   if (uiModule !== undefined) {
     return uiModule;
+  }
+  if (Platform.OS === 'web') {
+    uiModule = null;
+    return null;
   }
   try {
     uiModule = await import('react-native-purchases-ui');

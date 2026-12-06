@@ -348,8 +348,11 @@ export {
 export {
   BREAKPOINT,
   WEB_FLOW_MAX_WIDTH,
+  WEB_MAIN_MAX_WIDTH,
   WEB_SHELL_MAX_WIDTH,
+  WEB_SIDEBAR_WIDTH,
   WEB_WELCOME_CTA_MAX_WIDTH,
+  WEB_WELCOME_CTA_MIN_WIDTH,
   breakpointForWidth,
   type BreakpointName,
 } from './layout/breakpoints.ts';

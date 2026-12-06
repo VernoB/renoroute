@@ -10,8 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
-  flowContentClassName,
-  flowContentStyle,
+  mainContentClassName,
+  mainContentStyle,
   resultCardClassName,
   resultCardStyle,
   resultGridClassName,
@@ -36,20 +36,16 @@ export function RebateChecklistScreen({
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName={flowContentClassName(useDesktopLayout)}
-      contentContainerStyle={flowContentStyle(useDesktopLayout)}
+      contentContainerClassName={mainContentClassName(useDesktopLayout)}
+      contentContainerStyle={mainContentStyle(useDesktopLayout)}
       testID="rebate-checklist"
     >
       <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
         {t('rebates.title')}
       </Text>
-      <Text
-        className={`font-inter text-caption text-neutral-700${useDesktopLayout ? ' text-center' : ''}`}
-      >
-        {t('rebates.warning')}
-      </Text>
+      <Text className="font-inter text-caption text-neutral-700">{t('rebates.warning')}</Text>
       {advisor ? (
-        <View className="min-h-[44px] gap-2 rounded-lg bg-surface p-4 shadow-1">
+        <View className="rr-card min-h-[44px] gap-2 rounded-lg bg-surface p-4 shadow-1">
           <Text className="font-display-semibold text-h2 text-neutral-900">
             {t('rebates.advisorTitle')}
           </Text>
@@ -103,17 +99,13 @@ export function RebateChecklistScreen({
       </View>
       <Pressable
         accessibilityRole="button"
-        className="min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
+        className="rr-btn-primary min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
         onPress={onExportPack}
         testID="rebate-export-pack"
       >
         <Text className="font-inter-semibold text-body text-white">{t('rebates.exportPdf')}</Text>
       </Pressable>
-      <Text
-        className={`font-inter text-caption text-neutral-700${useDesktopLayout ? ' text-center' : ''}`}
-      >
-        {t('rebates.noFiling')}
-      </Text>
+      <Text className="font-inter text-caption text-neutral-700">{t('rebates.noFiling')}</Text>
     </ScrollView>
   );
 }
@@ -122,7 +114,7 @@ function OfficialButton({ label, onPress }: { label: string; onPress: () => void
   return (
     <Pressable
       accessibilityRole="button"
-      className="min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
+      className="rr-btn-primary min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
       onPress={onPress}
       testID="rebate-open-official"
     >

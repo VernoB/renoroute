@@ -4,8 +4,11 @@ import { test } from 'node:test';
 import {
   BREAKPOINT,
   WEB_FLOW_MAX_WIDTH,
+  WEB_MAIN_MAX_WIDTH,
   WEB_SHELL_MAX_WIDTH,
+  WEB_SIDEBAR_WIDTH,
   WEB_WELCOME_CTA_MAX_WIDTH,
+  WEB_WELCOME_CTA_MIN_WIDTH,
   breakpointForWidth,
 } from './breakpoints.ts';
 
@@ -27,8 +30,13 @@ test('breakpointForWidth treats non-finite widths as compact', () => {
 
 test('web layout width tokens stay in the expected range', () => {
   assert.equal(WEB_SHELL_MAX_WIDTH, 1120);
+  assert.equal(WEB_MAIN_MAX_WIDTH, 960);
+  assert.equal(WEB_SIDEBAR_WIDTH, 240);
   assert.equal(WEB_FLOW_MAX_WIDTH, 640);
   assert.equal(WEB_WELCOME_CTA_MAX_WIDTH, 320);
+  assert.equal(WEB_WELCOME_CTA_MIN_WIDTH, 280);
   assert.ok(WEB_FLOW_MAX_WIDTH < WEB_SHELL_MAX_WIDTH);
+  assert.ok(WEB_MAIN_MAX_WIDTH < WEB_SHELL_MAX_WIDTH);
+  assert.ok(WEB_WELCOME_CTA_MIN_WIDTH <= WEB_WELCOME_CTA_MAX_WIDTH);
   assert.ok(WEB_WELCOME_CTA_MAX_WIDTH * 2 <= WEB_FLOW_MAX_WIDTH);
 });
