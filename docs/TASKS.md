@@ -41,7 +41,7 @@ Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.versio
   - AC : SPF/DKIM ok ; courriel bilingue selon `locale`.
 - [x] **M1-05** S04 Consentements (CGU, IA, marketing séparés, non pré-cochés) → `profiles.consent_*`. — `MOB`/`SEC` · S (local, pas de PR ; version `2026-10-draft`, TODO(verify) jusqu'à M1-06)
   - AC : impossible de générer un plan sans `consent_ai_at` (test) ; versions de CGU enregistrées.
-- [ ] **M1-06** Rédiger brouillons Politique de confidentialité + CGU FR/EN (à faire réviser) et les publier sur une page web simple. 🟨 avis professionnel — `SEC` · M — **BLOCKED: needs Brown** (brouillons sur `privacy.html` / `terms.html` ; URL GitHub Pages prouvée 2026-10-22 ; revue professionnelle pas faite)
+- [ ] **M1-06** Politique de confidentialité + CGU FR/EN et publication web. 🟨 avis professionnel — `SEC` · M — **privacy.html** bilingue en vigueur 2026-12-05 (contact `bverno2@gmail.com`) ; **terms.html** encore brouillon/`noindex` — **BLOCKED: needs Brown** pour revue professionnelle des CGU
   - AC : liste des sous-traitants et pays ; durées de conservation ; contact ; URL fonctionnelle.
 - [x] **M1-07** S05 Profil (prénom, RTA validée, fournisseur d'électricité). — `MOB` · S (local, pas de PR ; Zod partagé + regex RTA)
   - AC : validation Zod partagée ; RTA regex ; test.
@@ -121,7 +121,7 @@ Production `ujqqgsxpnwrqyqsosdnt` (`renoroute-prod`) : `schema_migrations.versio
 ## M6 — QA, sécurité, lancement bêta
 - [x] **M6-01** S19/S20 Compte : langue, consentements, `export-my-data`, `delete-account` (Storage + auth + anonymisation paiements). — `MOB`/`BE` · M (local, pas de PR ; phrases FR `SUPPRIMER` / EN `DELETE` ; preuve uid = Deno remaining + pgTAP `0007_account_delete.sql`)
   - AC : E2E suppression → plus aucune ligne/objet pour l'uid ; export JSON complet.
-- [x] **M6-02** Page web de demande de suppression de compte (exigence Google Play, à vérifier). — `OPS` · S (local, pas de PR ; URL `delete-account.html` ; envoi web **BLOCKED: needs Brown mailbox**)
+- [x] **M6-02** Page web de demande de suppression de compte (exigence Google Play, à vérifier). — `OPS` · S (URL `delete-account.html` bilingue en vigueur 2026-12-05 ; demande par courriel à `bverno2@gmail.com` ; pas de formulaire web)
 - [x] **M6-03** Audit RLS complet + tests pgTAP (7 scénarios) + revue Security Advisor. — `SEC` · M (local, pas de PR ; `0008_rls_seven_scenarios.sql` PASS 16/16 ; Security Advisor `renoroute-prod` : 0 avis, 2026-10-23)
 - [x] **M6-04** Tests de prompt injection et PII (jeu §8) + revue des logs Sentry/PostHog. — `SEC`/`AI` · M (local, pas de PR ; 5 cas injection FR/EN + PII facture ; `sendDefaultPii=false` ; revue tableaux de bord live **BLOCKED: needs Brown Sentry/PostHog**)
 - [x] **M6-05** Audit accessibilité (VoiceOver, TalkBack, texte 200 %, contrastes). — `QA`/`UX` · M (local, pas de PR ; paires texte AA 4.5:1 vérifiées ; VoiceOver/TalkBack/texte 200 % **BLOCKED: no device**)

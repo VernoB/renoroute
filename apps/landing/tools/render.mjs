@@ -1,5 +1,6 @@
-// tools/render.mjs — tiny optional build step: renders src/*.template.html -> *.html with FR as the static default,
+// tools/render.mjs — tiny optional build step: renders src/index.template.html -> index.html with FR as the static default,
 // and checks that FR and EN have exactly the same keys and that every template key exists.
+// privacy.html / delete-account.html are hand-authored and are not regenerated here.
 // Usage: node tools/render.mjs   (Node 18+, no dependencies)
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -19,7 +20,8 @@ const vars = { appName: C.brand.name, contactEmail: C.contactEmail, legalEntity:
 const interp = (s) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? `{{${k}}}`);
 const escAttr = (s) => s.replace(/<[^>]+>/g, '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
-for (const name of ['index', 'privacy', 'delete-account']) {
+// privacy.html and delete-account.html are hand-authored bilingual legal pages (not i18n templates).
+for (const name of ['index']) {
   let html = readFileSync(`src/${name}.template.html`, 'utf8');
   html = html.replace(/\{\{([ta]):([\w.]+)\}\}/g, (_, kind, key) => {
     if (I.fr[key] == null) { console.error(`Missing key ${key} in ${name}`); process.exit(1); }

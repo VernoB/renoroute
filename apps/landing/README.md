@@ -5,9 +5,10 @@ Site statique (HTML/CSS/JS, aucune dépendance) qui reprend **le même design sy
 ## Fichiers
 | Fichier | Rôle |
 |---|---|
-| `index.html`, `privacy.html`, `delete-account.html` | Pages générées (FR par défaut en statique, bascule FR/EN en JS) — **ne pas éditer à la main** |
-| `src/*.template.html` | Gabarits source |
-| `i18n.js` | Toutes les chaînes FR + EN (même règle que l'app : aucune chaîne en dur) |
+| `index.html` | Page d’accueil générée depuis `src/index.template.html` (FR par défaut, bascule FR/EN en JS) — **ne pas éditer à la main** |
+| `privacy.html`, `delete-account.html` | Pages juridiques bilingues EN/FR **éditées à la main** (texte légal, sans `noindex` / bannière brouillon) |
+| `src/index.template.html` | Gabarit source de l’accueil |
+| `i18n.js` | Chaînes FR + EN de l’accueil / CGU brouillon (même règle que l’app : aucune chaîne en dur sur ces pages) |
 | `config.js` | **Seul point de configuration** : nom (miroir de `packages/shared/src/config/brand.ts`), courriel de contact, URL du site (`https://renoroute.app/`), prix testés, **endpoint du formulaire** |
 | `tokens.css` | Design tokens (miroir de l'app) · `styles.css` composants |
 | `app.js` | Langue, test de prix `?p=49` / `?p=99`, formulaire, accordéon FAQ (fonctionne sans GSAP) |
