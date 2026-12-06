@@ -5,6 +5,8 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { AuthBackdrop } from '@/lib/auth/auth-backdrop';
 import { authFailure, isOtpCode, type AuthFailure } from '@/lib/auth/email-otp-input';
 import { OTP_LENGTH, OTP_RESEND_SECONDS, otpDigits, otpReady } from '@/lib/auth/otp-code';
+import { flowContentClassName, flowContentStyle } from '@/lib/layout/screen-layout';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
 
 export function VerifyScreen({
   email,
@@ -20,6 +22,7 @@ export function VerifyScreen({
   resendSeconds?: number;
 }) {
   const { t } = useTranslation();
+  const { useDesktopLayout } = useBreakpoint();
   const [digits, setDigits] = useState<string[]>(Array.from({ length: OTP_LENGTH }, () => ''));
   const [pending, setPending] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -103,7 +106,11 @@ export function VerifyScreen({
   }
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pb-8 pt-6">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName={flowContentClassName(useDesktopLayout)}
+      contentContainerStyle={flowContentStyle(useDesktopLayout)}
+    >
       <AuthBackdrop />
       <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
         {t('auth.codeLabel')}

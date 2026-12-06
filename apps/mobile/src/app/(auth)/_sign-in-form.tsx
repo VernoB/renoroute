@@ -7,6 +7,8 @@ import { AuthBackdrop } from '@/lib/auth/auth-backdrop';
 import { authFailure, isEmailAddress, type AuthFailure } from '@/lib/auth/email-otp-input';
 import { SocialProviderIcon } from '@/lib/auth/social-provider-icon';
 import { TrustMark } from '@/lib/auth/trust-mark';
+import { flowContentClassName, flowContentStyle } from '@/lib/layout/screen-layout';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
 import {
   socialFailureMessageKey,
   socialProviderLabelKey,
@@ -30,6 +32,7 @@ export function SignInScreen({
   onAuthProviderSelected?: (provider: SocialProvider | 'email') => void;
 }) {
   const { t } = useTranslation();
+  const { useDesktopLayout } = useBreakpoint();
   const [email, setEmail] = useState('');
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<AuthFailure | null>(null);
@@ -73,7 +76,11 @@ export function SignInScreen({
   }
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pb-8 pt-6">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName={flowContentClassName(useDesktopLayout)}
+      contentContainerStyle={flowContentStyle(useDesktopLayout)}
+    >
       <AuthBackdrop />
       <Text
         accessibilityRole="header"

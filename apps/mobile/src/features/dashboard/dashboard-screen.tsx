@@ -2,6 +2,9 @@ import { nextActionKey, type DashboardState } from '@renoroute/shared';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { flowContentClassName, flowContentStyle } from '@/lib/layout/screen-layout';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
+
 const STATE_STATUS_KEY = {
   no_home: 'dashboard.stateNoHome',
   intake_partial: 'dashboard.stateIntakePartial',
@@ -32,8 +35,13 @@ export function DashboardScreen({
   onOpenConfigurator?: () => void;
   nextKey?: ReturnType<typeof nextActionKey>;
 }) {
+  const { useDesktopLayout } = useBreakpoint();
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pb-8 pt-6">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName={flowContentClassName(useDesktopLayout)}
+      contentContainerStyle={flowContentStyle(useDesktopLayout)}
+    >
       <HomeCard homeLabel={homeLabel} percent={percent} />
       <NextActionCard nextKey={nextKey} offline={offline} onNext={onNext} state={state} />
       <PlanCard state={state} />

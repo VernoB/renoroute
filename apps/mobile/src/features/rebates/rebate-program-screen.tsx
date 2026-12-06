@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { formatCadRange } from '@/features/plan/plan-view';
+import { flowContentClassName, flowContentStyle } from '@/lib/layout/screen-layout';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
 
 export function RebateProgramScreen({
   program,
@@ -13,9 +15,14 @@ export function RebateProgramScreen({
   onOpenOfficial: (url: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const { useDesktopLayout } = useBreakpoint();
   const locale: AppLocale = i18n.language === 'en' ? 'en' : 'fr';
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pb-8 pt-6">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName={flowContentClassName(useDesktopLayout)}
+      contentContainerStyle={flowContentStyle(useDesktopLayout)}
+    >
       <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
         {locale === 'en' ? program.nameEn : program.nameFr}
       </Text>

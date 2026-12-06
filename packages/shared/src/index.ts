@@ -345,3 +345,11 @@ export {
   type OwnedRow,
   type RemainingUserRows,
 } from './account/account.ts';
+export {
+  BREAKPOINT,
+  WEB_FLOW_MAX_WIDTH,
+  WEB_SHELL_MAX_WIDTH,
+  WEB_WELCOME_CTA_MAX_WIDTH,
+  breakpointForWidth,
+  type BreakpointName,
+} from './layout/breakpoints.ts';

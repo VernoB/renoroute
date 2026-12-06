@@ -2,6 +2,15 @@ import { affiliationCopyKey, type AppLocale } from '@renoroute/shared';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import {
+  flowContentClassName,
+  flowContentStyle,
+  resultCardClassName,
+  resultCardStyle,
+  resultGridClassName,
+} from '@/lib/layout/screen-layout';
+import { useBreakpoint } from '@/lib/layout/use-breakpoint';
+
 import { formatCadRange, isPreviewLocked, type PlanMeasureCard, type PlanView } from './plan-view';
 
 export function PlanScreen({
@@ -18,13 +27,20 @@ export function PlanScreen({
   province?: string;
 }) {
   const { t, i18n } = useTranslation();
+  const { useDesktopLayout, useWideLayout } = useBreakpoint();
   const locale: AppLocale = i18n.language === 'en' ? 'en' : 'fr';
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-4 px-4 pb-8 pt-6">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName={flowContentClassName(useDesktopLayout)}
+      contentContainerStyle={flowContentStyle(useDesktopLayout)}
+    >
       <Text accessibilityRole="header" className="font-display text-h1 text-neutral-900">
         {t('plan.title')}
       </Text>
-      <Text className="font-inter text-caption text-neutral-700">
+      <Text
+        className={`font-inter text-caption text-neutral-700${useDesktopLayout ? ' text-center' : ''}`}
+      >
         {t(affiliationCopyKey(province))}
       </Text>
       {onAddPhotos ? (
@@ -57,39 +73,42 @@ export function PlanScreen({
         low={plan.rebateLowCad}
         high={plan.rebateHighCad}
       />
-      {plan.items.map((item) => {
-        const locked = isPreviewLocked(item.priority, plan.unlocked);
-        return (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: locked }}
-            className="min-h-[44px] gap-1 rounded-lg bg-surface p-4 shadow-1"
-            disabled={locked}
-            onPress={() => onOpenItem(item)}
-            testID={`plan-item-${item.priority}`}
-          >
-            <Text className="font-display-semibold text-h2 text-neutral-900">
-              {locked
-                ? t('plan.lockedItem', { n: item.priority })
-                : `${item.priority}. ${item.title}`}
-            </Text>
-            {locked ? null : (
-              <>
-                <Text className="font-inter text-body text-neutral-700">
-                  {formatCadRange(item.costLowCad, item.costHighCad, locale) ??
-                    t('plan.rangeUnknown')}
-                </Text>
-                {item.confidence ? (
-                  <Text className="font-inter text-caption text-neutral-700">
-                    {t(`plan.confidence.${item.confidence}`)}
+      <View className={resultGridClassName(useWideLayout)}>
+        {plan.items.map((item) => {
+          const locked = isPreviewLocked(item.priority, plan.unlocked);
+          return (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: locked }}
+              className={resultCardClassName(useWideLayout)}
+              style={resultCardStyle(useWideLayout)}
+              disabled={locked}
+              onPress={() => onOpenItem(item)}
+              testID={`plan-item-${item.priority}`}
+            >
+              <Text className="font-display-semibold text-h2 text-neutral-900">
+                {locked
+                  ? t('plan.lockedItem', { n: item.priority })
+                  : `${item.priority}. ${item.title}`}
+              </Text>
+              {locked ? null : (
+                <>
+                  <Text className="font-inter text-body text-neutral-700">
+                    {formatCadRange(item.costLowCad, item.costHighCad, locale) ??
+                      t('plan.rangeUnknown')}
                   </Text>
-                ) : null}
-              </>
-            )}
-          </Pressable>
-        );
-      })}
+                  {item.confidence ? (
+                    <Text className="font-inter text-caption text-neutral-700">
+                      {t(`plan.confidence.${item.confidence}`)}
+                    </Text>
+                  ) : null}
+                </>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
       {plan.unlocked ? null : (
         <Pressable
           accessibilityRole="button"
