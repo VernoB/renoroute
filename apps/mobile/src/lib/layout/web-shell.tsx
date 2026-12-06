@@ -9,7 +9,10 @@ export function WebShell({ children }: { children: ReactNode }) {
   const { useDesktopLayout } = useBreakpoint();
   return (
     <View className={shellClassName(useDesktopLayout)} testID="web-shell">
-      <View className={shellInnerClassName(useDesktopLayout)} style={shellInnerStyle(useDesktopLayout)}>
+      <View
+        className={shellInnerClassName(useDesktopLayout)}
+        style={shellInnerStyle(useDesktopLayout)}
+      >
         {children}
       </View>
     </View>

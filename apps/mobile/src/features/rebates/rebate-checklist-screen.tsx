@@ -71,7 +71,7 @@ export function RebateChecklistScreen({
             key={program.id}
             accessibilityRole="button"
             className={resultCardClassName(useWideLayout)}
-              style={resultCardStyle(useWideLayout)}
+            style={resultCardStyle(useWideLayout)}
             onPress={() => onOpenProgram(program.id)}
             testID={`rebate-program-${program.id}`}
           >

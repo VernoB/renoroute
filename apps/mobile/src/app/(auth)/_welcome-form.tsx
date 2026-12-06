@@ -213,7 +213,9 @@ export function WelcomeScreen({
         </Text>
       </Animated.View>
       <Animated.View entering={enter(2)}>
-        <Text className="font-inter text-body text-neutral-900">{t('onboarding.valuePromise')}</Text>
+        <Text className="font-inter text-body text-neutral-900">
+          {t('onboarding.valuePromise')}
+        </Text>
       </Animated.View>
     </>
   );
@@ -365,12 +367,7 @@ export function WelcomeScreen({
                 {actions}
               </View>
               <View className="min-w-[320px] flex-1 pt-2">
-                <OnboardingArt
-                  large
-                  progress={progress}
-                  reduceMotion={reduceMotion}
-                  step={step}
-                />
+                <OnboardingArt large progress={progress} reduceMotion={reduceMotion} step={step} />
               </View>
             </View>
           ) : (
