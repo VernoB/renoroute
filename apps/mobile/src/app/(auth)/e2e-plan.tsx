@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { PlanScreen } from '@/features/plan/plan-screen';
@@ -61,12 +61,16 @@ const fixture: PlanView = {
 /** Browser harness: plan multi-column + desktop sidebar without a real session. */
 export default function E2ePlanRoute() {
   const { useDesktopLayout } = useBreakpoint();
+  const router = useRouter();
   if (!e2eEnabled) {
     return <Redirect href="/(auth)/welcome" />;
   }
 
   const screen = (
     <PlanScreen
+      onAddPhotos={() => {
+        router.push('/(app)/photos');
+      }}
       onOpenItem={() => undefined}
       onUnlock={() => undefined}
       plan={fixture}

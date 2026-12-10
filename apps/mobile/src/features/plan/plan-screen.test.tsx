@@ -16,6 +16,7 @@ const copy = {
     disclaimer:
       "Ce plan n'est pas une évaluation énergétique officielle. Non affilié à Énergie NB.",
     high: 'Confiance élevée',
+    addPhotos: 'Ajouter des photos de votre maison',
   },
   en: {
     title: 'Your plan',
@@ -24,6 +25,7 @@ const copy = {
     locked: 'Measure 3 locked',
     disclaimer: 'This plan is not an official energy evaluation. Not affiliated with NB Power.',
     high: 'High confidence',
+    addPhotos: 'Add photos of your home',
   },
 } as const;
 
@@ -103,6 +105,33 @@ describe('PlanScreen', () => {
       expect(view.getByRole('button', { name: text.unlock })).toBeTruthy();
       fireEvent.press(view.getByTestId('plan-item-1'));
       expect(opened).toEqual(['item-1']);
+    });
+
+    it('offers the photo entry point and reports taps from the plan', async () => {
+      await i18n.changeLanguage(locale);
+      let added = 0;
+      const view = await render(
+        <PlanScreen
+          onAddPhotos={() => {
+            added += 1;
+          }}
+          onOpenItem={() => undefined}
+          onUnlock={() => undefined}
+          plan={fixture(true)}
+        />,
+      );
+      const button = view.getByTestId('plan-add-photos');
+      expect(button).toHaveTextContent(copy[locale].addPhotos);
+      fireEvent.press(button);
+      expect(added).toBe(1);
+    });
+
+    it('hides the photo entry point when no handler is provided', async () => {
+      await i18n.changeLanguage(locale);
+      const view = await render(
+        <PlanScreen onOpenItem={() => undefined} onUnlock={() => undefined} plan={fixture(true)} />,
+      );
+      expect(view.queryByTestId('plan-add-photos')).toBeNull();
     });
   });
 });

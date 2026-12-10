@@ -105,7 +105,6 @@ export function WelcomeScreen({
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- go closes over step intentionally
   }, [step]);
 
   const pressStyle = useAnimatedStyle(() => ({
@@ -525,7 +524,12 @@ function OnboardingArt({
             ),
           },
           {
-            scale: interpolate(progress.value, [step - 1, step, step + 1], [0.92, 1, 0.92], 'clamp'),
+            scale: interpolate(
+              progress.value,
+              [step - 1, step, step + 1],
+              [0.92, 1, 0.92],
+              'clamp',
+            ),
           },
         ]
       : [],
