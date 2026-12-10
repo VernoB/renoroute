@@ -488,6 +488,7 @@
     "failed": "The payment did not go through.",
     "cancelled": "Payment cancelled.",
     "retry": "Try again",
+    "webUnavailable": "Online checkout is not available yet. Nothing was charged.",
     "sandboxOnly": "Store checkout is not configured yet. Nothing was charged.",
     "storePricePending": "The store shows the price at checkout.",
     "storeBillingNote": "The store charges the payment and handles refunds.",
@@ -565,7 +566,8 @@
     "pack30Title": "30 inspiration images",
     "notForSale": "This pack is not for sale yet.",
     "resultSuccess": "Payment received. The balance will update shortly.",
-    "resultCancel": "Purchase cancelled. No credits were added."
+    "resultCancel": "Purchase cancelled. No credits were added.",
+    "webUnavailable": "Online checkout is not available yet. Nothing was charged."
   },
   "configurator": {
     "entry": "Try colours",

@@ -1,4 +1,8 @@
-import { entitlementFromUnlockedAt, type PlanProductCode } from '@renoroute/shared';
+import {
+  entitlementFromUnlockedAt,
+  type PlanProductCode,
+  webCheckoutAvailable,
+} from '@renoroute/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
@@ -57,6 +61,10 @@ export default function PaywallRoute() {
     <PaywallScreen
       busy={busy}
       channel={channel}
+      checkoutAvailable={webCheckoutAvailable({
+        platform: Platform.OS,
+        stripeFlag: process.env.EXPO_PUBLIC_STRIPE_CHECKOUT_ENABLED,
+      })}
       messageKey={messageKey}
       onPay={(code) => {
         if (channel === 'web') {

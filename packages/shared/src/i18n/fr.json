@@ -488,6 +488,7 @@
     "failed": "Le paiement n'a pas abouti.",
     "cancelled": "Paiement annulé.",
     "retry": "Réessayer",
+    "webUnavailable": "Le paiement en ligne n'est pas encore disponible. Rien n'a été débité.",
     "sandboxOnly": "Le paiement magasin n'est pas encore configuré. Rien n'a été débité.",
     "storePricePending": "La boutique affiche le prix au moment de l'achat.",
     "storeBillingNote": "La boutique encaisse le paiement et traite les remboursements.",
@@ -565,7 +566,8 @@
     "pack30Title": "30 images d'inspiration",
     "notForSale": "Ce forfait n'est pas encore en vente.",
     "resultSuccess": "Paiement reçu. Le solde se met à jour sous peu.",
-    "resultCancel": "Achat annulé. Aucun crédit n'a été ajouté."
+    "resultCancel": "Achat annulé. Aucun crédit n'a été ajouté.",
+    "webUnavailable": "Le paiement en ligne n'est pas encore disponible. Rien n'a été débité."
   },
   "configurator": {
     "entry": "Essayer des couleurs",

@@ -31,7 +31,7 @@ test('the draft lists processors, countries, retention, and a contact', () => {
   assert.equal(legalContactEmail(), BRAND.supportEmail);
 });
 
-test('privacy is published bilingual; terms remain draft; catalog keeps processor keys', () => {
+test('privacy and terms are published bilingual; catalog keeps processor keys', () => {
   const privacy = landing('privacy.html');
   const terms = landing('terms.html');
   const catalog = landing('i18n.js');
@@ -40,7 +40,12 @@ test('privacy is published bilingual; terms remain draft; catalog keeps processo
   assert.match(privacy, /Privacy Policy/);
   assert.match(privacy, /Politique de confidentialité/);
   assert.doesNotMatch(privacy, /data-i18n="pp\.draft"/);
-  assert.match(terms, /data-i18n="tos\.draft"/);
+  assert.doesNotMatch(terms, /data-i18n="tos\.draft"/);
+  assert.doesNotMatch(terms, /noindex/);
+  assert.doesNotMatch(terms, /draft-banner/);
+  assert.doesNotMatch(terms, /brouillon/i);
+  assert.doesNotMatch(terms, /draft/i);
+  assert.match(terms, /version 2026-12/);
   assert.match(catalog, /pp\.processors/);
   assert.match(catalog, /tos\.h1/);
   for (const row of PROCESSORS) {
@@ -50,6 +55,28 @@ test('privacy is published bilingual; terms remain draft; catalog keeps processo
   assert.match(privacy, /24 mois/);
   assert.match(privacy, /support@renoroute\.app/);
   assert.match(catalog, /{{contactEmail}}/);
+});
+
+test('landing publishes robots.txt and a sitemap for the four public pages', () => {
+  const robots = landing('robots.txt');
+  const sitemap = landing('sitemap.xml');
+  assert.match(robots, /User-agent: \*/);
+  assert.match(robots, /Sitemap: https:\/\/renoroute\.app\/sitemap\.xml/);
+  assert.match(robots, /Disallow: \/app\//);
+  for (const page of ['/', '/privacy.html', '/terms.html', '/delete-account.html']) {
+    assert.match(sitemap, new RegExp(`<loc>https://renoroute\\.app${page.replace('/', '\\/')}`));
+  }
+});
+
+test('placeholder proof cards stay hidden until real testimonials exist', () => {
+  const index = landing('index.html');
+  const catalog = landing('i18n.js');
+  assert.doesNotMatch(index, /class="placeholder"/);
+  assert.doesNotMatch(index, /data-i18n="phBadge"/);
+  assert.doesNotMatch(catalog, /phBadge/);
+  assert.doesNotMatch(catalog, /Espace réservé/);
+  assert.doesNotMatch(catalog, /Placeholder/);
+  assert.match(index, /class="founder"/);
 });
 
 test('legalPageUrl points at the landing files', () => {

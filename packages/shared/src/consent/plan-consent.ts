@@ -1,5 +1,5 @@
-/** Draft label only. TODO(verify): the landing drafts still need a professional review. */
-export const TERMS_VERSION = '2026-10-draft';
+/** Published terms version. Keep in sync with apps/landing/terms.html. */
+export const TERMS_VERSION = '2026-12';
 
 export type ConsentSelection = {
   termsAccepted: boolean;

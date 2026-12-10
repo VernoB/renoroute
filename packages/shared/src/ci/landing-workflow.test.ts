@@ -42,6 +42,12 @@ describe('landing pages workflow', () => {
     assert.match(workflow, /404\.html/);
     assert.match(workflow, /delete-account\.html/);
     assert.doesNotMatch(workflow, /EXPO_PUBLIC_REVENUECAT/);
+    assert.match(
+      workflow,
+      /EXPO_PUBLIC_STRIPE_CHECKOUT_ENABLED: \$\{\{ vars\.EXPO_PUBLIC_STRIPE_CHECKOUT_ENABLED \}\}/,
+    );
+    assert.doesNotMatch(workflow, /EXPO_PUBLIC_STRIPE_SECRET_KEY/);
+    assert.match(workflow, /robots\.txt sitemap\.xml/);
     assert.match(config, /https:\/\/renoroute\.app\//);
     assert.doesNotMatch(config, /renoroute-landing/);
     assert.doesNotMatch(workflow, /EXPO_WEB_BASE_URL: \/renoroute\/app/);

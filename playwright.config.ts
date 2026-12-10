@@ -97,6 +97,9 @@ export default defineConfig({
         EXPO_PUBLIC_E2E: '0',
         EXPO_PUBLIC_SUPABASE_URL: local?.url ?? 'http://127.0.0.1:54321',
         EXPO_PUBLIC_SUPABASE_ANON_KEY: local?.anon ?? 'replace-e2e',
+        // Parity mocks Stripe Checkout in the browser; production stays off
+        // until the server has a test key (see .env.example).
+        EXPO_PUBLIC_STRIPE_CHECKOUT_ENABLED: '1',
       },
     },
   ],

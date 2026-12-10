@@ -18,6 +18,7 @@ const copy = {
     restore: 'Restaurer les achats',
     taxes: 'Taxes en sus. Le taux exact reste à confirmer.',
     refund: 'La politique de remboursement sera affichée avant le paiement réel.',
+    webUnavailable: "Le paiement en ligne n'est pas encore disponible. Rien n'a été débité.",
     restoreAccount:
       "Les achats sont liés à votre compte RenoRoute. Connectez-vous avec le compte utilisé pour l'achat.",
   },
@@ -32,6 +33,7 @@ const copy = {
     restore: 'Restore purchases',
     taxes: 'Taxes extra. The exact rate is still to be confirmed.',
     refund: 'The refund policy will be shown before a live payment.',
+    webUnavailable: 'Online checkout is not available yet. Nothing was charged.',
     restoreAccount:
       'Purchases are tied to your RenoRoute account. Sign in with the account you used to buy.',
   },
@@ -50,6 +52,7 @@ describe('PaywallScreen', () => {
       const view = await render(
         <PaywallScreen
           channel="web"
+          checkoutAvailable
           messageKey="payments.restoreTiedToAccount"
           onPay={() => undefined}
         />,
@@ -62,6 +65,28 @@ describe('PaywallScreen', () => {
       expect(view.getByText(copy[locale].taxes)).toBeTruthy();
       expect(view.getByText(copy[locale].refund)).toBeTruthy();
       expect(view.getByText(copy[locale].restoreAccount)).toBeTruthy();
+    },
+  );
+
+  it.each(['fr', 'en'] as const)(
+    'hides the paid checkout on web until Stripe is configured in %s',
+    async (locale) => {
+      await i18n.changeLanguage(locale);
+      let paid = false;
+      const view = await render(
+        <PaywallScreen
+          channel="web"
+          checkoutAvailable={false}
+          onPay={() => {
+            paid = true;
+          }}
+        />,
+      );
+      expect(view.queryByTestId('paywall-pay')).toBeNull();
+      expect(view.getByTestId('paywall-web-unavailable')).toHaveTextContent(
+        copy[locale].webUnavailable,
+      );
+      expect(paid).toBe(false);
     },
   );
 
