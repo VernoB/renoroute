@@ -89,6 +89,7 @@ for (const viewport of viewports) {
       await expect(page.getByTestId('e2e-plan')).toBeVisible();
       await expect(page.getByTestId('plan-screen')).toBeVisible();
       await expect(page.getByTestId('plan-item-1')).toBeVisible();
+      await expect(page.getByTestId('plan-add-photos')).toBeVisible();
       if (viewport.width >= 768) {
         await expect(page.getByTestId('app-sidebar')).toBeVisible();
       } else {
