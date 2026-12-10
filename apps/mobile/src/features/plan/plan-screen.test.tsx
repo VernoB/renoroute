@@ -129,11 +129,7 @@ describe('PlanScreen', () => {
     it('hides the photo entry point when no handler is provided', async () => {
       await i18n.changeLanguage(locale);
       const view = await render(
-        <PlanScreen
-          onOpenItem={() => undefined}
-          onUnlock={() => undefined}
-          plan={fixture(true)}
-        />,
+        <PlanScreen onOpenItem={() => undefined} onUnlock={() => undefined} plan={fixture(true)} />,
       );
       expect(view.queryByTestId('plan-add-photos')).toBeNull();
     });
