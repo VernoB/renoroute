@@ -17,6 +17,8 @@ export type PaywallScreenProps = {
   busy?: boolean;
   messageKey?: string | null;
   unlocked?: boolean;
+  /** Web only: false hides the paid checkout CTA when Stripe is not configured. */
+  checkoutAvailable?: boolean;
   storePrices?: Partial<Record<PlanProductCode, string>>;
   onSelect?: (code: PlanProductCode) => void;
   onPay: (code: PlanProductCode) => void;
@@ -31,6 +33,7 @@ export function PaywallScreen(props: PaywallScreenProps) {
   );
   const selectedRef = useRef(selected);
   const payKey = props.channel === 'iap' ? 'payments.payIap' : 'payments.payWeb';
+  const paidCheckoutAvailable = props.channel === 'iap' || props.checkoutAvailable === true;
 
   return (
     <ScrollView
@@ -93,15 +96,21 @@ export function PaywallScreen(props: PaywallScreenProps) {
           {t(props.messageKey, { appName: BRAND.name })}
         </Text>
       ) : null}
-      <Pressable
-        accessibilityRole="button"
-        className="min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
-        disabled={props.busy || props.unlocked}
-        onPress={() => props.onPay(selectedRef.current)}
-        testID="paywall-pay"
-      >
-        <Text className="font-inter-semibold text-body text-white">{t(payKey)}</Text>
-      </Pressable>
+      {paidCheckoutAvailable ? (
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-[44px] items-center justify-center rounded-lg bg-primary-700 px-4"
+          disabled={props.busy || props.unlocked}
+          onPress={() => props.onPay(selectedRef.current)}
+          testID="paywall-pay"
+        >
+          <Text className="font-inter-semibold text-body text-white">{t(payKey)}</Text>
+        </Pressable>
+      ) : (
+        <Text className="font-inter text-body text-neutral-700" testID="paywall-web-unavailable">
+          {t('payments.webUnavailable')}
+        </Text>
+      )}
       {props.channel === 'iap' ? (
         <Pressable
           accessibilityRole="button"

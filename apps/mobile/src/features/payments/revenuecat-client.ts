@@ -6,7 +6,9 @@ import { supabase } from '@/lib/supabase';
 import {
   createSerialQueue,
   customerHasStorePurchase,
+  offeringPackages,
   packageForProduct,
+  PLAN_OFFERING_LOOKUP,
   pricesFromPackages,
   purchaseOutcome,
   resolveCreditStoreProduct,
@@ -225,7 +227,7 @@ async function currentPackages(): Promise<OfferingPackage[]> {
     return [];
   }
   const offerings = await loaded.default.getOfferings();
-  return (offerings.current?.availablePackages ?? []).map((pkg) => ({
+  return offeringPackages(offerings, PLAN_OFFERING_LOOKUP).map((pkg) => ({
     identifier: pkg.identifier,
     packageType: pkg.packageType,
     product: {
@@ -324,7 +326,7 @@ export async function purchasePlan(input: {
   let buying = false;
   try {
     const offerings = await loaded.default.getOfferings();
-    const available = offerings.current?.availablePackages ?? [];
+    const available = offeringPackages(offerings, PLAN_OFFERING_LOOKUP);
     const selected = packageForProduct(
       available.map((pkg) => ({
         identifier: pkg.identifier,

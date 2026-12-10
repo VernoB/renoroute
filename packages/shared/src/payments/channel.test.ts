@@ -9,6 +9,8 @@ import {
   mayLinkToWebCheckout,
   resolveCheckoutUrls,
   stripeKeyMode,
+  webCheckoutAvailable,
+  webCheckoutEnabled,
   webCheckoutUrls,
 } from './channel.ts';
 
@@ -72,6 +74,14 @@ test('checkout navigation stays on a test-mode Stripe URL', () => {
 });
 
 test('the security doc cites the store rules and keeps checkout off the native app', () => {
+  assert.equal(webCheckoutEnabled('1'), true);
+  assert.equal(webCheckoutEnabled('0'), false);
+  assert.equal(webCheckoutEnabled(undefined), false);
+  assert.equal(webCheckoutAvailable({ platform: 'web', stripeFlag: '1' }), true);
+  assert.equal(webCheckoutAvailable({ platform: 'web', stripeFlag: '0' }), false);
+  assert.equal(webCheckoutAvailable({ platform: 'web' }), false);
+  assert.equal(webCheckoutAvailable({ platform: 'ios', stripeFlag: '1' }), false);
+  assert.equal(webCheckoutAvailable({ platform: 'android', stripeFlag: '1' }), false);
   const security = readFileSync(path.join(repoRoot, 'docs/05-security.md'), 'utf8');
   assert.match(security, /https:\/\/developer\.apple\.com\/app-store\/review\/guidelines\//);
   assert.match(

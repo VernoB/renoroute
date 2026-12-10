@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# The Expo web app is a signed-out shell; keep it out of the index.
+Disallow: /app/
+
+Sitemap: https://renoroute.app/sitemap.xml

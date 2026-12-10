@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import {
   createSerialQueue,
   customerHasStorePurchase,
+  IGNORED_OFFERING_LOOKUPS,
+  offeringPackages,
   packageForProduct,
   paywallClose,
   paywallGrantsAccess,
@@ -185,4 +187,69 @@ test('purchase errors distinguish cancel, pending, and already owned', () => {
 test('a restore with no store purchase is empty', () => {
   assert.equal(customerHasStorePurchase({}), false);
   assert.equal(customerHasStorePurchase({ allPurchasedProductIdentifiers: ['yearly'] }), true);
+});
+
+test('paywall and credits read only their lookup_key offerings', () => {
+  const packages = {
+    all: {
+      default: {
+        availablePackages: [
+          {
+            identifier: '$rc_custom',
+            packageType: 'CUSTOM',
+            product: { identifier: 'renoroute_plan_standard', priceString: '49 $' },
+          },
+        ],
+      },
+      credits: {
+        availablePackages: [
+          {
+            identifier: '$rc_custom',
+            packageType: 'CUSTOM',
+            product: { identifier: 'renoroute_credits_10', priceString: '10 $' },
+          },
+        ],
+      },
+      $rc_monthly: {
+        availablePackages: [
+          {
+            identifier: '$rc_monthly',
+            packageType: 'MONTHLY',
+            product: { identifier: 'monthly_sub', priceString: '9 $' },
+          },
+        ],
+      },
+      $rc_annual: {
+        availablePackages: [
+          {
+            identifier: '$rc_annual',
+            packageType: 'ANNUAL',
+            product: { identifier: 'annual_sub', priceString: '90 $' },
+          },
+        ],
+      },
+      $rc_lifetime: {
+        availablePackages: [
+          {
+            identifier: '$rc_lifetime',
+            packageType: 'LIFETIME',
+            product: { identifier: 'lifetime_sub', priceString: '190 $' },
+          },
+        ],
+      },
+    },
+  };
+  assert.deepEqual(IGNORED_OFFERING_LOOKUPS, ['$rc_monthly', '$rc_annual', '$rc_lifetime']);
+  assert.deepEqual(
+    offeringPackages(packages, 'default').map((pack) => pack.product.identifier),
+    ['renoroute_plan_standard'],
+  );
+  assert.deepEqual(
+    offeringPackages(packages, 'credits').map((pack) => pack.product.identifier),
+    ['renoroute_credits_10'],
+  );
+  for (const lookup of IGNORED_OFFERING_LOOKUPS) {
+    assert.deepEqual(offeringPackages(packages, lookup), []);
+  }
+  assert.deepEqual(offeringPackages(packages, 'missing'), []);
 });

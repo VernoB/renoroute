@@ -86,3 +86,16 @@ export function isStripeTestCheckoutUrl(value: string): boolean {
   }
   return value.includes('cs_test_') && !value.includes('cs_live_');
 }
+
+/**
+ * Reads a public build-time flag. `EXPO_PUBLIC_*` values are embedded in the
+ * client, so this is a public capability switch, not a secret.
+ */
+export function webCheckoutEnabled(value: string | undefined): boolean {
+  return value === '1';
+}
+
+/** True when the web app should show a paid checkout CTA. Missing Stripe config hides it. */
+export function webCheckoutAvailable(env: { platform: string; stripeFlag?: string }): boolean {
+  return mayLinkToWebCheckout(env.platform) && webCheckoutEnabled(env.stripeFlag);
+}

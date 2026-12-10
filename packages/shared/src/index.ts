@@ -242,6 +242,8 @@ export {
   mayLinkToWebCheckout,
   resolveCheckoutUrls,
   stripeKeyMode,
+  webCheckoutAvailable,
+  webCheckoutEnabled,
   webCheckoutUrls,
   webCreditCheckoutUrls,
   type StripeKeyMode,

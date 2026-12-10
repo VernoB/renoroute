@@ -62,3 +62,27 @@ test('returns null when neither getProducts nor credits offering has the pack', 
   );
   assert.equal(product, null);
 });
+
+test('the credits fallback ignores the current pointer and reads only lookup_key credits', async () => {
+  const product = await resolveCreditStoreProduct(
+    {
+      getProducts: async () => [],
+      getOfferings: async () => ({
+        current: {
+          availablePackages: [{ product: { identifier: 'renoroute_credits_10' } }],
+        },
+        all: {
+          $rc_monthly: {
+            availablePackages: [{ product: { identifier: 'renoroute_credits_10' } }],
+          },
+          credits: {
+            availablePackages: [{ product: { identifier: 'renoroute_credits_30' } }],
+          },
+        },
+      }),
+    },
+    'renoroute_credits_10',
+    PRODUCT_CATEGORY,
+  );
+  assert.equal(product, null);
+});

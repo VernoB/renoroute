@@ -1,4 +1,5 @@
 import type { CreditPackCode } from '@renoroute/shared/credits/codes';
+import { webCheckoutAvailable } from '@renoroute/shared/payments/channel';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
@@ -28,6 +29,10 @@ export default function CreditsRoute() {
       pending={pending}
       platform={Platform.OS}
       prices={{}}
+      webCheckoutAvailable={webCheckoutAvailable({
+        platform: Platform.OS,
+        stripeFlag: process.env.EXPO_PUBLIC_STRIPE_CHECKOUT_ENABLED,
+      })}
     />
   );
 }

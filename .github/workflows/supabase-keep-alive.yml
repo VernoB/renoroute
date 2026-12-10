@@ -1,0 +1,41 @@
+name: Supabase keep-alive
+
+# The production Supabase project is on the free plan, which hibernates after a
+# week without traffic. Two read-only GETs every 6 hours keep it warm until the
+# project is upgraded. This workflow never writes, never uses the service role
+# key, and never touches Stripe, RevenueCat, Resend, or Supabase settings.
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET auth and functions health
+        env:
+          SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "::error::EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY must be set as repository or environment variables."
+            exit 1
+          fi
+          base="${SUPABASE_URL%/}"
+          for endpoint in auth/v1/health functions/v1/health; do
+            url="${base}/${endpoint}"
+            echo "GET ${url}"
+            curl --fail --silent --show-error \
+              --header "apikey: ${SUPABASE_ANON_KEY}" \
+              --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+              --output /dev/null \
+              --write-out "HTTP %{http_code}\n" \
+              "${url}"
+          done

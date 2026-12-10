@@ -111,7 +111,26 @@ export function revenueCatUiLocale(language: string | undefined): 'fr-CA' | 'en-
   return language?.toLowerCase().startsWith('en') ? 'en-CA' : 'fr-CA';
 }
 
-/** Exact store product id only. A package type must never select a different product. */
+export type StoreOfferings<T> = {
+  all: Record<string, { availablePackages: T[] } | undefined>;
+};
+
+/**
+ * RevenueCat offering lookup keys. The paywall reads these by lookup key,
+ * never by the SDK's "current" pointer: current may point at the template
+ * $rc_monthly / $rc_annual / $rc_lifetime offerings, which are not sold.
+ */
+export const PLAN_OFFERING_LOOKUP = 'default';
+export const CREDITS_OFFERING_LOOKUP = 'credits';
+export const IGNORED_OFFERING_LOOKUPS = ['$rc_monthly', '$rc_annual', '$rc_lifetime'] as const;
+
+/** Read an offering by lookup key. Template subscription offerings are never returned. */
+export function offeringPackages<T>(offerings: StoreOfferings<T>, lookupKey: string): T[] {
+  if ((IGNORED_OFFERING_LOOKUPS as readonly string[]).includes(lookupKey)) {
+    return [];
+  }
+  return offerings.all[lookupKey]?.availablePackages ?? [];
+}
 export function packageForProduct<T extends OfferingPackage>(
   packages: readonly T[],
   productId: string,
@@ -241,7 +260,7 @@ export async function resolveCreditStoreProduct(
     return exact;
   }
   const offerings = await store.getOfferings();
-  const fallback = offerings.all.credits?.availablePackages.find(
+  const fallback = offeringPackages(offerings, CREDITS_OFFERING_LOOKUP).find(
     (pack) => pack.product.identifier === productCode,
   );
   return fallback?.product ?? null;

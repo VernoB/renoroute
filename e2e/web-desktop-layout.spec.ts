@@ -56,7 +56,9 @@ for (const viewport of viewports) {
       await openSignedOut(page, '/sign-in');
       await expect(page.getByTestId('auth-brand')).toBeVisible();
       await expect(page.getByTestId('auth-email')).toBeVisible();
-      await expect(page.getByTestId('auth-motion-full').or(page.getByTestId('auth-motion-reduced'))).toBeVisible();
+      await expect(
+        page.getByTestId('auth-motion-full').or(page.getByTestId('auth-motion-reduced')),
+      ).toBeVisible();
       await shot(page, 'auth-sign-in', viewport.name);
     });
 
