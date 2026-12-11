@@ -19,11 +19,12 @@ import { AuthProvider } from '@/lib/auth/session-provider';
 import { RevenueCatProvider } from '@/features/payments/revenuecat-provider';
 import { WebShell } from '@/lib/layout/web-shell';
 import { hydrateLocale } from '@/lib/locale-preference';
-import { wrapWithSentry } from '@/lib/sentry';
+import { useSentryNavigationRegistration, wrapWithSentry } from '@/lib/sentry';
 
 void SplashScreen.preventAutoHideAsync();
 
 export function RootLayout() {
+  useSentryNavigationRegistration();
   const [loaded, error] = useFonts({
     Inter_400Regular,
     Inter_600SemiBold,
